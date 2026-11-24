@@ -1,4 +1,4 @@
-/* Bricly Control Station: internal staff console. Tokens mirror crm-design-system.css. */
+/* Bricly Admin: internal staff console. Tokens mirror crm-design-system.css. */
 :root{
   --bg:#FCFBF9;--surface:#FFFFFF;--low:#F7F5F0;--mid:#F0EEEA;--high:#E8E4DC;
   --ink:#2E2D2C;--muted:#6D6D62;--line:#E5E4E1;
@@ -145,7 +145,7 @@ p{margin:0}
 .al .d{grid-column:2;color:var(--muted)}
 .al .m{grid-column:2/4;display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted);align-items:center}
 .slack{font-size:12px;display:flex;flex-direction:column;gap:8px}
-.slack div{padding:8px 10px;border-radius:var(--r-md);background:var(--low)}
+.slack>div{padding:8px 10px;border-radius:var(--r-md);background:var(--low)}
 .slack b{color:#1264A3}
 
 /* health */
@@ -188,3 +188,67 @@ dialog.cs-dlg::backdrop{background:rgba(20,20,19,.32)}
 .hc{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .sp{flex:1}
 .mono{white-space:nowrap}
+
+/* menu groups */
+.cs-nav .grp{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:14px 10px 4px}
+.cs-nav .grp:first-child{padding-top:4px}
+
+/* badges on workspace tiles and development rows */
+.badges{display:flex;flex-wrap:wrap;gap:4px;min-height:20px;align-items:center}
+.badge{display:inline-flex;align-items:center;padding:1px 7px;border-radius:9px;font-size:11.5px;font-weight:500;background:var(--mid);color:var(--ink);text-decoration:none;white-space:nowrap}
+.badge.info{background:var(--info-bg);color:var(--info-ink)}
+.badge.warn{background:var(--warn-bg);color:var(--warn-ink)}
+.badge.bad{background:var(--bad-bg);color:var(--bad-ink)}
+
+/* overview */
+a.stat.click{text-decoration:none;color:inherit;border-left:4px solid var(--line)}
+a.stat.click:hover{box-shadow:var(--sh)}
+a.stat.click.warn{border-left-color:#D69A2D}
+a.stat.click.bad{border-left-color:#D0473F}
+a.stat.click.bad b{color:var(--bad)}
+.ov-alerts{display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);color:var(--ink);text-decoration:none;font-weight:500}
+.ov-alerts svg{width:16px;height:16px;color:var(--muted)}
+.ov-alerts.bad{border-color:#EDC0BA;background:var(--bad-bg);color:var(--bad-ink)}
+.ov-alerts.bad svg{color:var(--bad)}
+.ov-slack{padding:10px 14px}
+.ov-slack summary{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--muted);list-style:none}
+.ov-slack summary::-webkit-details-marker{display:none}
+.ov-slack summary svg{width:14px;height:14px}
+
+/* requests */
+.rq-ic{width:26px;height:26px;border-radius:var(--r-md);display:inline-grid;place-items:center;flex:none;background:var(--mid);color:var(--muted)}
+.rq-ic svg{width:15px;height:15px}
+.rq-ic.t-newdev{background:var(--primary-soft);color:var(--primary-high)}
+.rq-ic.t-units{background:var(--info-bg);color:var(--info-ink)}
+.rq-ic.t-plans{background:var(--warn-bg);color:var(--warn-ink)}
+.rq-ic.t-renders{background:#EFE3F2;color:#5B2F66}
+.rq-t{display:flex;gap:10px;align-items:flex-start}
+.rq-t a{color:var(--ink);text-decoration:none}
+.rq-t a:hover{text-decoration:underline}
+.rq-panel{display:flex;flex-direction:column}
+.rq-row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.rq-row:last-child{border-bottom:0}
+.rq-main{flex:1;min-width:0}
+.rq-main a{color:var(--ink);text-decoration:none}
+.rq-main a:hover{text-decoration:underline}
+.rq-meta{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:3px;font-size:12px;color:var(--muted)}
+.rq-more{display:block;padding-top:10px}
+.rq-who{flex:none;font-size:12px;color:var(--muted);text-align:right;max-width:110px}
+.due{white-space:nowrap;font-size:12px}
+.due.today{color:var(--warn);font-weight:600}
+.due.bad{color:var(--bad);font-weight:600}
+.due.paused{color:var(--muted);font-style:italic}
+.ai{display:flex;flex-direction:column;gap:3px;min-width:90px}
+.seg button .n{font-size:11px;color:var(--muted);margin-left:2px}
+.rq-due{border:0;cursor:pointer}
+.ov-grid{align-items:start}
+/* Overview: workspaces as full-width rows under Requests */
+.fleet.fleet-rows{display:flex;flex-direction:column;gap:10px}
+.fleet-rows .tile{display:grid;grid-template-columns:minmax(220px,1.3fr) minmax(220px,1fr) minmax(200px,1.4fr) 16px;align-items:center;gap:20px;padding:12px 16px}
+.fleet-rows .tile-name{gap:10px}
+.fleet-rows .tile-health .row{gap:8px}
+.fleet-rows .tile-health .bar{margin-top:4px}
+.fleet-rows .badges{justify-content:flex-start}
+.fleet-rows .tile-go{color:var(--muted);font-size:18px;text-align:right}
+.ov-minor{gap:16px;align-items:start}
+@media (max-width:900px){.fleet-rows .tile{grid-template-columns:1fr;gap:8px}.fleet-rows .tile-go{display:none}}

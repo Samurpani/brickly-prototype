@@ -1,4 +1,4 @@
-// Control Station engine: state, permissions, Data Doctor checks, alert rules, health score,
+// Bricly Admin engine: state, permissions, Data Doctor checks, alert rules, health score,
 // audited repair operations, support sessions and the staff action log.
 // Screens live in admin-screens*.js and only read/act through window.CS.
 (function(){
@@ -8,7 +8,7 @@ const NOW=Date.now();
 const H=3600e3,D=24*H;
 
 const CS=window.CS={
-  staff:clone(SEED.STAFF),accounts:clone(SEED.ACCOUNTS),queue:clone(SEED.QUEUE),reviews:clone(SEED.DEV_REVIEWS),services:clone(SEED.SERVICES),
+  staff:clone(SEED.STAFF),accounts:clone(SEED.ACCOUNTS),services:clone(SEED.SERVICES),
   releases:clone(SEED.RELEASES),flags:clone(SEED.FLAGS),dsars:clone(SEED.DSARS),retention:clone(SEED.RETENTION),
   customerAudit:clone(SEED.CUSTOMER_AUDIT),buyers:SEED.BUYERS,
   me:'sam',alertState:{},staffLog:[],sessions:[],sensitive:[],pendingOps:[],overrides:{},incidents:[],slack:[],
@@ -17,7 +17,6 @@ const CS=window.CS={
   seq:500,
 };
 CS.accounts.forEach(a=>{a.notes=a.notes.map(n=>({...n,at:NOW-n.days*D}));});
-CS.queue.forEach(q=>{q.dueAt=NOW+q.dueH*H;});
 
 // ---------- helpers ----------
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -30,13 +29,13 @@ const avg=arr=>arr.length?arr.reduce((s,n)=>s+n,0)/arr.length:0;
 const uid=p=>p+'-'+(++CS.seq);
 Object.assign(CS,{esc,eur,ago,inDays,pct,clamp,uid,H,D});
 
-const ROLE_LABEL={founder:'Founder / Admin',cs:'CS / Ops',eng:'Engineer',contractor:'Concierge / Contractor',finance:'Finance'};
+const ROLE_LABEL={founder:'Founder / Admin',cs:'CS / Ops',eng:'Engineer',contractor:'Design contractor',finance:'Finance'};
 const PERMS={
   founder:['*'],
-  cs:['accounts','alerts','alerts.act','integrations','doctor','ops.request','queue','queue.act','support','support.l1','support.l2','usage','commercial','compliance','compliance.act','platform','staff','notes','owner.set'],
-  eng:['accounts','alerts','alerts.act','integrations','doctor','ops.request','ops.approve','sensitive.approve','queue','support','support.l1','usage','commercial','compliance','platform','platform.act','staff'],
+  cs:['workspaces','alerts','alerts.act','integrations','doctor','ops.request','queue','queue.act','support','support.l1','support.l2','usage','commercial','compliance','compliance.act','platform','staff','notes','owner.set','requests.work'],
+  eng:['workspaces','alerts','alerts.act','integrations','doctor','ops.request','ops.approve','sensitive.approve','queue','support','support.l1','usage','commercial','compliance','platform','platform.act','staff'],
   contractor:['queue.own'],
-  finance:['accounts','alerts','commercial','commercial.act','clearance.set','usage','compliance','staff'],
+  finance:['workspaces','alerts','commercial','commercial.act','clearance.set','usage','compliance','staff'],
 };
 const me=()=>CS.staff.find(s=>s.id===CS.me);
 const can=p=>{const r=PERMS[me().role];return r.includes('*')?p!=='queue.own':r.includes(p);};
@@ -77,7 +76,7 @@ const CHECKS=[
     run:a=>a.units.filter(u=>COUNTED.includes(u.status)&&!u.price&&a.devs.find(d=>d.id===u.dev)?.state==='active').map(u=>({entity:u.id,dev:u.dev,detail:`${u.id} has no price. Reps can't quote it and Present hides it.`}))},
   {id:'orphan_opps',group:'Pipeline and ownership',sev:'P2',label:'Opportunities owned by a deactivated user',
     run:a=>{const off=a.seats.filter(s=>!s.active).map(s=>s.id);const os=a.opps.filter(o=>off.includes(o.rep));return os.length?[{entity:'orphans',detail:`${os.length} opportunities (${os.map(o=>o.id).join(', ')}) belong to ${off.map(id=>seatName(a,id)).join(', ')}, who is deactivated.`,op:'reassign_orphans',target:a.id}]:[];}},
-  {id:'unassigned_leads',group:'Pipeline and ownership',sev:'P2',label:'Leads unassigned past the 2h SLA',
+  {id:'unassigned_leads',group:'Pipeline and ownership',sev:'P2',label:'Leads waiting more than 2h for a rep',
     run:a=>{const l=a.leadsUnassigned.filter(x=>x.ageH>2);return l.length?[{entity:'leads',detail:`${l.length} leads waiting up to ${Math.max(...l.map(x=>x.ageH))}h for a rep.`,op:'reassign_leads',target:a.id}]:[];}},
   {id:'approvals_stale',group:'Pipeline and ownership',sev:'P3',label:'Approvals pending more than 3 days',
     run:a=>{const p=a.approvalsPending.filter(x=>x.ageDays>3);return p.length?[{entity:'approvals',detail:`${p.length} approvals waiting (${p.map(x=>`${x.what}, ${x.ageDays}d`).join('; ')}).`}]:[];}},
@@ -91,7 +90,7 @@ const CHECKS=[
     run:a=>a.drift.length?[{entity:'drift',detail:a.drift.map(d=>`${d.what} ${d.settings}, but ${d.crm} in the CRM`).join('. ')+'.',op:'apply_settings_fix',target:a.id}]:[]},
   {id:'import_problem',group:'Imports and jobs',sev:'P2',label:'Import needs attention',
     run:a=>a.imports.filter(i=>(i.status==='attention'||i.problem)&&i.status!=='undone').map(i=>({entity:i.id,detail:`${i.id} (${i.type}, ${i.rows} rows, ${i.days}d ago): ${i.problem||i.failed+' rows failed.'}`,op:i.problem?'undo_import':null,target:i.id}))},
-  {id:'dead_jobs',group:'Imports and jobs',sev:'P2',label:'Background job dead-lettered',
+  {id:'dead_jobs',group:'Imports and jobs',sev:'P2',label:'Background job failed',
     run:a=>a.jobs.filter(j=>j.state==='dead').map(j=>({entity:j.id,detail:`${j.kind} for ${j.target} failed ${j.tries} times: ${j.error}.`,op:'retry_job',target:j.id}))},
 ];
 const SEV_W={P1:25,P2:10,P3:4,P4:0};
@@ -103,10 +102,10 @@ function doctor(a){
 Object.assign(CS,{CHECKS,doctor});
 
 // ---------- alert rules ----------
-// Each rule returns findings for one account; doctor findings become alerts too.
+// Each rule returns findings for one workspace; doctor findings become alerts too.
 const PLAYBOOKS={
-  double_sale:['Freeze the unit (no further status changes)','Find the earlier valid transaction in the record history','Call the account owner before changing anything','Run "Resolve unit conflict" and confirm with the owner'],
-  sold_on_shortlist:['Check the dead-lettered propagation job','Run "Re-run unit propagation" for the development','Tell the affected reps the unit is gone'],
+  double_sale:['Freeze the unit (no further status changes)','Find the earlier valid transaction in the record history','Call the workspace owner before changing anything','Run "Resolve unit conflict" and confirm with the owner'],
+  sold_on_shortlist:['Check the failed unit update job','Run "Re-run unit propagation" for the development','Tell the affected reps the unit is gone'],
   status_mismatch:['Confirm the deal stage with the rep','Run "Re-run unit propagation"','Check no other rep promised the unit'],
   expired_hold:['Check with the rep whether the buyer still wants it','Release the hold or ask the manager to extend it'],
   hold_no_approval:['Create the missing approval request','Nudge the manager to decide'],
@@ -118,11 +117,11 @@ const PLAYBOOKS={
   approvals_stale:['Nudge the manager','Suggest delegation or auto-expiry settings'],
   stale_pipeline:['Share the stale list with the manager','Run the rep-coaching playbook'],
   dup_contacts:['Review the pairs','Run "Merge duplicate contacts"'],
-  optout_send:['Contain: pause the automation that sent it','Notify the DPO and open an incident record','Tell the account owner within 24h'],
+  optout_send:['Contain: pause the automation that sent it','Notify the DPO and open an incident record','Tell the workspace owner within 24h'],
   config_drift:['Walk the owner through the differences','Record consent and apply the fix'],
   import_problem:['Open the batch and read the failure reasons','Fix the mapping with the customer','Undo or re-run the import'],
   dead_jobs:['Read the job error','Retry the job','If it fails again, escalate to engineering'],
-  wa_flagged:['Tell the account owner now','Check template and quality history in Meta','Pause outbound automations until quality recovers','Walk the owner through reconnecting'],
+  wa_flagged:['Tell the workspace owner now','Check template and quality history in Meta','Pause outbound automations until quality recovers','Walk the owner through reconnecting'],
   wa_quality:['Review recent templates and opt-outs','Coach the team on message frequency'],
   webhook_fail:['Check the provider status page','Replay failed deliveries','Escalate to engineering if it continues'],
   parser_low:['Read the failing phrases','Log them for the parser backlog'],
@@ -137,49 +136,45 @@ const PLAYBOOKS={
   invoice_overdue:['Finance follow-up','No product restriction without a founder decision'],
   renewal_risk:['Prepare a value review','Book an exec sponsor call','Fix the top health drivers first'],
   activation_blocked:['Finance check','Set clearance or contact the owner'],
-  sla_risk:['Assign or reassign a producer','Tell the requester the new ETA'],
-  onboarding_stuck:['Find the blocking queue item','Assign it and restart the clock','Update the customer'],
+  onboarding_stuck:['Open the request it is waiting on','Finish the work or chase the customer','Update the customer'],
   dsar_deadline:['Gather the data export','Send before the one-month deadline'],
-  incident:['Confirm scope and affected accounts','Post on the status page','Send the customer notice'],
+  incident:['Confirm scope and affected workspaces','Post on the status page','Send the customer notice'],
 };
-const TITLE={wa_flagged:'WhatsApp number flagged',wa_quality:'WhatsApp quality dropped',webhook_fail:'Webhook failures above 5%',parser_low:'WhatsApp command parsing below 80%',template_rejected:'WhatsApp template rejected',email_auth:'Email domain authentication broken',email_bounce:'Email bounce rate above 5%',form_silent:'Lead form gone silent',calendar_token:'Calendar sync token expired',credits_forecast:'Credits forecast over allowance',rep_drop:'Rep adoption drop',owner_quiet:'Owner has gone quiet',invoice_overdue:'Invoice overdue',renewal_risk:'Renewal at risk',activation_blocked:'Activation blocked on clearance',sla_risk:'Concierge SLA at risk',onboarding_stuck:'Onboarding stuck',dsar_deadline:'Data request close to deadline',incident:'Platform incident'};
+const TITLE={wa_flagged:'WhatsApp number flagged',wa_quality:'WhatsApp quality dropped',webhook_fail:'WhatsApp deliveries failing',parser_low:'WhatsApp commands often not understood',template_rejected:'WhatsApp template rejected',email_auth:'Email domain check failing',email_bounce:'Email bounce rate above 5%',form_silent:'Lead form gone silent',calendar_token:'Calendar sync token expired',credits_forecast:'Credits forecast over allowance',rep_drop:'Rep adoption drop',owner_quiet:'Owner has gone quiet',invoice_overdue:'Invoice overdue',renewal_risk:'Renewal at risk',activation_blocked:'Activation blocked on clearance',onboarding_stuck:'Onboarding stuck',dsar_deadline:'Data request close to deadline',incident:'Platform incident'};
 
 function rules(a,{skipRenewal}={}){
   const out=[],add=(rule,sev,entity,detail,extra={})=>out.push({rule,sev,acct:a.id,entity,detail,title:TITLE[rule],...extra});
   const wa=a.integrations.wa,em=a.integrations.email;
   if(!CS.paused[a.id]){
-    if(['flagged','disabled'].includes(wa.status))add('wa_flagged','P1','wa',`Number status is ${wa.status}, quality ${wa.quality}, messaging limit ${wa.tier}. Reps' commands and buyer messages may fail.`,{link:`#/accounts/${a.id}/integrations`});
-    else if(wa.quality==='medium')add('wa_quality','P3','wa','Quality rating is Medium. Another drop limits outbound messaging.',{link:`#/accounts/${a.id}/integrations`});
+    if(['flagged','disabled'].includes(wa.status))add('wa_flagged','P1','wa',`Number status is ${wa.status}, quality ${wa.quality}, messaging limit ${wa.tier}. Reps' commands and buyer messages may fail.`,{link:`#/workspaces/${a.id}/integrations`});
+    else if(wa.quality==='medium')add('wa_quality','P3','wa','Quality rating is Medium. Another drop limits outbound messaging.',{link:`#/workspaces/${a.id}/integrations`});
   }
-  if(wa.webhookFail>5)add('webhook_fail','P2','wa',`${wa.webhookFail}% of WhatsApp webhooks failed in the last 15 minutes.`,{link:`#/accounts/${a.id}/integrations`,op:'replay_webhooks',target:a.id});
-  if(wa.parseRate&&wa.parseRate<80)add('parser_low','P3','wa',`Only ${wa.parseRate}% of rep commands parsed first time this week.`,{link:`#/accounts/${a.id}/integrations`});
-  if(wa.templatesRejected)add('template_rejected','P2','wa',`${wa.templatesRejected} message template rejected by Meta.`,{link:`#/accounts/${a.id}/integrations`});
-  if(em.auth==='dkim_broken')add('email_auth','P2','email','DKIM signature failing for the sending domain. Emails land in spam.',{link:`#/accounts/${a.id}/integrations`});
-  if(em.bounce>5)add('email_bounce','P2','email',`Bounce rate ${em.bounce}% this week.`,{link:`#/accounts/${a.id}/integrations`});
-  a.integrations.forms.filter(f=>f.subs7===0&&f.baseline>0&&f.lastDays>=3).forEach(f=>add('form_silent','P2',f.id,`${f.name} has had no submissions for ${f.lastDays} days (usually ~${f.baseline}/week)${f.adsRunning?' while ads are running':''}.`,{link:`#/accounts/${a.id}/integrations`}));
-  a.seats.filter(s=>s.active&&!s.calendarOk).forEach(s=>add('calendar_token','P3',s.id,`${s.name}'s Google Calendar token expired. Their meetings stopped syncing.`,{link:`#/accounts/${a.id}/integrations`,op:'resync_calendar',target:s.id}));
-  if(a.credits.forecast>a.credits.allowance)add('credits_forecast','P3','credits',`Credits are forecast at ${a.credits.forecast.toLocaleString()} against an allowance of ${a.credits.allowance.toLocaleString()} before renewal.`,{link:`#/accounts/${a.id}/commercial`});
+  if(wa.webhookFail>5)add('webhook_fail','P2','wa',`${wa.webhookFail}% of WhatsApp deliveries failed in the last 15 minutes.`,{link:`#/workspaces/${a.id}/integrations`,op:'replay_webhooks',target:a.id});
+  if(wa.parseRate&&wa.parseRate<80)add('parser_low','P3','wa',`Only ${wa.parseRate}% of rep commands parsed first time this week.`,{link:`#/workspaces/${a.id}/integrations`});
+  if(wa.templatesRejected)add('template_rejected','P2','wa',`${wa.templatesRejected} message template rejected by Meta.`,{link:`#/workspaces/${a.id}/integrations`});
+  if(em.auth==='dkim_broken')add('email_auth','P2','email','The sending domain fails its email check (DKIM). Emails land in spam.',{link:`#/workspaces/${a.id}/integrations`});
+  if(em.bounce>5)add('email_bounce','P2','email',`Bounce rate ${em.bounce}% this week.`,{link:`#/workspaces/${a.id}/integrations`});
+  a.integrations.forms.filter(f=>f.subs7===0&&f.baseline>0&&f.lastDays>=3).forEach(f=>add('form_silent','P2',f.id,`${f.name} has had no submissions for ${f.lastDays} days (usually ~${f.baseline}/week)${f.adsRunning?' while ads are running':''}.`,{link:`#/workspaces/${a.id}/integrations`}));
+  a.seats.filter(s=>s.active&&!s.calendarOk).forEach(s=>add('calendar_token','P3',s.id,`${s.name}'s Google Calendar token expired. Their meetings stopped syncing.`,{link:`#/workspaces/${a.id}/integrations`,op:'resync_calendar',target:s.id}));
+  if(a.credits.forecast>a.credits.allowance)add('credits_forecast','P3','credits',`Credits are forecast at ${a.credits.forecast.toLocaleString()} against an allowance of ${a.credits.allowance.toLocaleString()} before renewal.`,{link:`#/workspaces/${a.id}/commercial`});
   if(!isOnboarding(a)){
-    a.seats.filter(s=>s.active&&s.role==='rep'&&((s.actsPrev>=10&&s.acts7<s.actsPrev*0.5)||s.lastLogin>=7)).forEach(s=>add('rep_drop','P3',s.id,`${s.name}: ${s.acts7} activities this week vs ${s.actsPrev} last week, last login ${s.lastLogin}d ago.`,{link:`#/accounts/${a.id}/team`}));
-    const o=a.seats.find(s=>s.role==='owner');if(o&&o.lastLogin>=21)add('owner_quiet','P3',o.id,`${o.name} (owner) hasn't logged in for ${o.lastLogin} days.`,{link:`#/accounts/${a.id}/team`});
+    a.seats.filter(s=>s.active&&s.role==='rep'&&((s.actsPrev>=10&&s.acts7<s.actsPrev*0.5)||s.lastLogin>=7)).forEach(s=>add('rep_drop','P3',s.id,`${s.name}: ${s.acts7} activities this week vs ${s.actsPrev} last week, last login ${s.lastLogin}d ago.`,{link:`#/workspaces/${a.id}/team`}));
+    const o=a.seats.find(s=>s.role==='owner');if(o&&o.lastLogin>=21)add('owner_quiet','P3',o.id,`${o.name} (owner) hasn't logged in for ${o.lastLogin} days.`,{link:`#/workspaces/${a.id}/team`});
   }
-  a.invoices.filter(i=>i.status==='open'&&i.dueDays<-14).forEach(i=>add('invoice_overdue','P3',i.id,`${i.id} (${i.label}, ${eur(i.amt)}) is ${-i.dueDays} days overdue.`,{link:`#/accounts/${a.id}/commercial`}));
-  a.devs.filter(d=>d.state==='draft'&&d.clearance==='outstanding'&&d.readyDays>=5).forEach(d=>add('activation_blocked','P2',d.id,`${d.name} has been ready to activate for ${d.readyDays} days but the activation fee is outstanding.`,{link:`#/accounts/${a.id}/developments`,dev:d.id}));
-  if(a.onboarding)a.onboarding.steps.filter(s=>!s.done&&s.waitingDays>=5).forEach(s=>add('onboarding_stuck','P2',s.k,`"${s.label}" has been waiting ${s.waitingDays} days${s.queue?` (queue item ${s.queue})`:''}.`,{link:`#/accounts/${a.id}/overview`}));
-  CS.queue.filter(q=>q.acct===a.id&&q.status!=='delivered').forEach(q=>{
-    const left=(q.dueAt-Date.now())/H,elapsed=(q.slaH-left)/q.slaH;
-    if(left<0)add('sla_risk','P2',q.id,`${q.id} ${q.type} is ${Math.round(-left)}h overdue${q.assignee?'':' and has no assignee'}.`,{link:'#/queue'});
-    else if(q.status==='requested'&&elapsed>=0.75)add('sla_risk','P2',q.id,`${q.id} ${q.type} has used ${Math.round(elapsed*100)}% of its ${q.slaH}h SLA and hasn't started.`,{link:'#/queue'});
-  });
-  CS.dsars.filter(r=>r.acct===a.id&&r.status==='open'&&r.receivedDays>=23).forEach(r=>add('dsar_deadline','P2',r.id,`${r.id} ${r.kind.toLowerCase()} is due in ${30-r.receivedDays} days.`,{link:'#/compliance'}));
-  doctor(a).found.forEach(f=>add(f.check,f.sev,f.entity,f.detail,{title:f.label,link:`#/accounts/${a.id}/data`,op:f.op,target:f.target,dev:f.dev}));
-  if(!skipRenewal&&a.renewalDays<=90){const h=health(a);if(h.score<75)add('renewal_risk','P2','renewal',`Renewal in ${a.renewalDays} days and health is ${h.score} (${h.color}). Drivers: ${h.drivers.map(d=>d.text).join('; ')}.`,{link:`#/accounts/${a.id}/overview`});}
+  a.invoices.filter(i=>i.status==='open'&&i.dueDays<-14).forEach(i=>add('invoice_overdue','P3',i.id,`${i.id} (${i.label}, ${eur(i.amt)}) is ${-i.dueDays} days overdue.`,{link:`#/workspaces/${a.id}/commercial`}));
+  a.devs.filter(d=>d.state==='draft'&&d.clearance==='outstanding'&&d.readyDays>=5).forEach(d=>add('activation_blocked','P2',d.id,`${d.name} has been ready to activate for ${d.readyDays} days but the activation fee is outstanding.`,{link:`#/workspaces/${a.id}/developments`,dev:d.id}));
+  if(a.onboarding)a.onboarding.steps.filter(s=>!s.done&&s.waitingDays>=5).forEach(s=>add('onboarding_stuck','P2',s.k,`"${s.label}" has been waiting ${s.waitingDays} days${s.req?` (request ${s.req})`:''}.`,{link:s.req?`#/requests/${s.req}`:`#/workspaces/${a.id}/overview`}));
+  CS.dsars.filter(r=>r.acct===a.id&&r.status==='open'&&r.receivedDays>=23).forEach(r=>add('dsar_deadline','P2',r.id,`${r.id} ${r.kind.toLowerCase()} is due in ${30-r.receivedDays} days.`,{link:'#/privacy'}));
+  doctor(a).found.forEach(f=>add(f.check,f.sev,f.entity,f.detail,{title:f.label,link:`#/workspaces/${a.id}/data`,op:f.op,target:f.target,dev:f.dev}));
+  if(!skipRenewal&&a.renewalDays<=90){const h=health(a);if(h.score<75)add('renewal_risk','P2','renewal',`Renewal in ${a.renewalDays} days and health is ${h.score} (${h.color}). Drivers: ${h.drivers.map(d=>d.text).join('; ')}.`,{link:`#/workspaces/${a.id}/overview`});}
   return out;
 }
 
 const SEV_ORDER={P1:0,P2:1,P3:2,P4:3};
+// Plain names for severities on screen. The P1–P4 codes stay internal.
+const SEV_LABEL={P1:'Urgent',P2:'Today',P3:'This week',P4:'Info'};
 function evaluate(){
-  const live=[...CS.accounts.flatMap(a=>rules(a)),...CS.incidents.filter(i=>i.status==='open').map(i=>({rule:'incident',sev:'P1',acct:null,entity:i.id,title:`Platform incident: ${i.title}`,detail:`${i.component} affected. ${i.affected.length} accounts affected: ${i.affected.map(id=>acct(id).name).join(', ')}.`,link:'#/platform'}))];
+  const live=[...CS.accounts.flatMap(a=>rules(a)),...CS.incidents.filter(i=>i.status==='open').map(i=>({rule:'incident',sev:'P1',acct:null,entity:i.id,title:`Platform incident: ${i.title}`,detail:`${i.component} affected. ${i.affected.length} workspaces affected: ${i.affected.map(id=>acct(id).name).join(', ')}.`,link:'#/system'}))];
   const keys=new Set();
   live.forEach(al=>{
     const key=`${al.rule}:${al.acct||'platform'}:${al.entity}`;keys.add(key);al.key=key;
@@ -193,7 +188,7 @@ function evaluate(){
     Object.assign(al,{state:st});
   });
   Object.entries(CS.alertState).forEach(([k,st])=>{
-    if(!keys.has(k)&&st.status!=='resolved'){st.status='resolved';st.resolvedBy='auto';st.resolvedAt=Date.now();st.history.push({at:Date.now(),text:'Condition cleared: auto-resolved'});const id=k.split(':')[1];if(acct(id))timeline(id,'alert',`Alert auto-resolved: ${k.split(':')[0].replace(/_/g,' ')}`);}
+    if(!keys.has(k)&&st.status!=='resolved'){st.status='resolved';st.resolvedBy='auto';st.resolvedAt=Date.now();st.history.push({at:Date.now(),text:'The problem cleared, so the alert closed itself'});const id=k.split(':')[1];if(acct(id))timeline(id,'alert',`Alert auto-resolved: ${k.split(':')[0].replace(/_/g,' ')}`);}
   });
   live.sort((x,y)=>SEV_ORDER[x.sev]-SEV_ORDER[y.sev]||x.state.firstSeen-y.state.firstSeen);
   CS.alerts=live;
@@ -201,12 +196,12 @@ function evaluate(){
   return live;
 }
 // How long ago (hours) seeded alerts were first seen, so ages look realistic on load.
-const SEED_AGE={'double_sale:vella:#CM9802':9*24,'wa_flagged:mercury:wa':3,'optout_send:mercury:MSG-55120':5,'form_silent:sliema:f4':48,'onboarding_stuck:onyx:units':6*24,'import_problem:vella:IMP-1052':8*24,'dead_jobs:vella:JOB-88213':9*24,'sla_risk:onyx:FQ-308':72,'sla_risk:mercury:FQ-312':1,'renewal_risk:sliema:renewal':30,'webhook_fail:mercury:wa':2};
-Object.assign(CS,{rules,evaluate,PLAYBOOKS,SEV_ORDER});
+const SEED_AGE={'double_sale:vella:#CM9802':9*24,'wa_flagged:mercury:wa':3,'optout_send:mercury:MSG-55120':5,'form_silent:sliema:f4':48,'onboarding_stuck:onyx:units':6*24,'import_problem:vella:IMP-1052':8*24,'dead_jobs:vella:JOB-88213':9*24,'renewal_risk:sliema:renewal':30,'webhook_fail:mercury:wa':2};
+Object.assign(CS,{rules,evaluate,PLAYBOOKS,SEV_ORDER,SEV_LABEL});
 
 function postSlack(al){
   const on=CS.oncall[0].staff;
-  CS.slack.unshift({at:Date.now(),sev:al.sev,text:`${on?'@'+staffName(on).split(' ')[0]:'@channel (no on-call set)'} ${al.sev} · ${al.acct?acct(al.acct).name:'Platform'} · ${al.title}`});
+  CS.slack.unshift({at:Date.now(),sev:al.sev,text:`${on?'@'+staffName(on).split(' ')[0]:'@channel (no on-call set)'} ${SEV_LABEL[al.sev]} · ${al.acct?acct(al.acct).name:'Platform'} · ${al.title}`});
 }
 
 // ---------- health ----------
@@ -227,27 +222,25 @@ function health(a){
   const raw=rules(a,{skipRenewal:true}).filter(r=>!['renewal_risk'].includes(r.rule));
   const p1=raw.filter(r=>r.sev==='P1').length,p2=raw.filter(r=>r.sev==='P2').length;
   const overdue=a.invoices.filter(i=>i.status==='open'&&i.dueDays<-14);
-  const breaches=CS.queue.filter(q=>q.acct===a.id&&q.status!=='delivered'&&q.dueAt<Date.now()).length;
   const S=[
     ['adoption','Active reps',pct(activeReps.length,reps.length),`${activeReps.length} of ${reps.length} reps active this week`],
     ['adoption','Activity per rep',clamp(repActs/50*100),`${repActs} activities per rep per week`],
     ['adoption','Next action set',nextPct,`${nextPct}% of open opportunities have a next action`],
     ['adoption','Owner engagement',owner.lastLogin<=7?100:owner.lastLogin<=14?60:owner.lastLogin<=21?30:0,`Owner last logged in ${owner.lastLogin===0?'today':owner.lastLogin+'d ago'}`],
-    ['data','Data Doctor',doc.score,`Data Doctor score ${doc.score}${doc.found.length?` (${doc.found.length} failing checks)`:''}`],
+    ['data','Data checks',doc.score,`Data checks score ${doc.score}${doc.found.length?` (${doc.found.length} failing)`:''}`],
     ['data','Fresh pipeline',clamp(100-stale*1.5),`${stale}% of open opportunities untouched for 14+ days`],
     ['integration','WhatsApp',clamp(waScore),CS.paused[a.id]?'Outbound WhatsApp paused by Bricly':wa.status==='connected'?`WhatsApp quality ${wa.quality}${wa.webhookFail>5?', webhooks failing':''}`:`WhatsApp ${wa.status.replace('_',' ')}`],
     ['integration','Email',emScore,em.auth==='dkim_broken'?'Email DKIM broken':`Email bounce ${em.bounce}%`],
     ['integration','Lead forms',silent.length?20:100,silent.length?`${silent.length} lead form silent`:'Lead forms receiving submissions'],
     ['value','Lead flow',base?clamp(subs/base*100):60,`${subs} leads this week vs ~${base} usual`],
     ['value','Deal progression',clamp(pct(committed,a.opps.length)*2),`${committed} of ${a.opps.length} opportunities reserved or won`],
-    ['relationship','Open issues',clamp(100-p1*35-p2*10),`${p1} P1 and ${p2} P2 alerts open`],
+    ['relationship','Open issues',clamp(100-p1*35-p2*10),`${p1} urgent and ${p2} same-day alerts open`],
     ['relationship','Billing',overdue.length?40:100,overdue.length?`${overdue.length} invoice overdue`:'Invoices up to date'],
-    ['relationship','Concierge SLA',breaches?50:100,breaches?`${breaches} concierge item overdue`:'Concierge work on time'],
   ].map(([pillar,label,score,text])=>({pillar,label,score,text}));
   const pillars=Object.entries(PILLARS).map(([k,[label,w]])=>{const s=S.filter(x=>x.pillar===k);return {k,label,w,score:Math.round(avg(s.map(x=>x.score))),signals:s};});
   let score=Math.round(pillars.reduce((s,p)=>s+p.score*p.w,0)/100);
   const drivers=S.filter(x=>x.score<80).map(x=>({...x,impact:(100-x.score)*PILLARS[x.pillar][1]/S.filter(y=>y.pillar===x.pillar).length})).sort((x,y)=>y.impact-x.impact).slice(0,3);
-  if(p1&&score>74){score=74;drivers.unshift({pillar:'relationship',label:'P1 cap',score:0,text:`${p1} P1 alert open, so the score is capped at Amber`});drivers.length=Math.min(drivers.length,3);}
+  if(p1&&score>74){score=74;drivers.unshift({pillar:'relationship',label:'Urgent cap',score:0,text:`${p1} urgent alert open, so the score can't go above Amber`});drivers.length=Math.min(drivers.length,3);}
   const computed=score;let override=CS.overrides[a.id];
   if(override&&override.until<Date.now()){delete CS.overrides[a.id];override=null;}
   if(override)score=override.score;
@@ -282,7 +275,7 @@ const findUnit=(a,id)=>a.units.find(u=>u.id===id);
 const OPS={
   resolve_unit_conflict:{label:'Resolve unit conflict',p1:true,
     plan(a,unitId){const os=commitOpps(a,unitId).slice().sort((x,y)=>(x.stage==='closed_won'?0:1)-(y.stage==='closed_won'?0:1));const keep=os[0],rest=os.slice(1);
-      return {changes:[`Keep ${unitId} on ${keep.id} (${STAGE_LABEL[keep.stage]}, ${seatName(a,keep.rep)})`,...rest.map(o=>`Move ${o.id} back to Negotiating and remove ${unitId} from it`),`Notify ${rest.map(o=>seatName(a,o.rep)).join(', ')} and the account owner`],keep,rest};},
+      return {changes:[`Keep ${unitId} on ${keep.id} (${STAGE_LABEL[keep.stage]}, ${seatName(a,keep.rep)})`,...rest.map(o=>`Move ${o.id} back to Negotiating and remove ${unitId} from it`),`Notify ${rest.map(o=>seatName(a,o.rep)).join(', ')} and the workspace owner`],keep,rest};},
     apply(a,unitId,p){const before=p.rest.map(o=>({o:a.opps.find(x=>x.id===o.id),stage:o.stage,units:[...o.units]}));
       before.forEach(b=>{b.o.stage='negotiating';b.o.units=b.o.units.filter(u=>u!==unitId);});
       return ()=>before.forEach(b=>{b.o.stage=b.stage;b.o.units=b.units;});}},
@@ -290,7 +283,7 @@ const OPS={
     plan(a,devId){const ch=[];const sold=a.units.filter(u=>u.dev===devId&&u.status==='sold');
       sold.forEach(u=>shortlistOpps(a,u.id).forEach(o=>ch.push({kind:'unshort',o:o.id,u:u.id,text:`Remove sold ${u.id} from ${o.id}'s shortlist`})));
       a.opps.filter(o=>COMMIT.includes(o.stage)&&o.stage!=='closed_won').forEach(o=>o.units.forEach(id=>{const u=findUnit(a,id);if(u&&u.dev===devId&&u.status==='available')ch.push({kind:'reserve',u:u.id,text:`Set ${u.id} to Reserved to match ${o.id}`});}));
-      a.jobs.filter(j=>j.state==='dead'&&j.kind==='Unit propagation'&&findUnit(a,j.target)?.dev===devId).forEach(j=>ch.push({kind:'job',j:j.id,text:`Close dead-lettered job ${j.id}`}));
+      a.jobs.filter(j=>j.state==='dead'&&j.kind==='Unit propagation'&&findUnit(a,j.target)?.dev===devId).forEach(j=>ch.push({kind:'job',j:j.id,text:`Close failed job ${j.id}`}));
       return {changes:ch.length?ch.map(c=>c.text):['Nothing to change'],items:ch};},
     apply(a,devId,p){const undo=[];p.items.forEach(c=>{
       if(c.kind==='unshort'){const o=a.opps.find(x=>x.id===c.o),prev=[...o.units];o.units=o.units.filter(u=>u!==c.u);undo.push(()=>o.units=prev);}
@@ -301,7 +294,7 @@ const OPS={
     plan:(a,id)=>({changes:[`Set ${id} from Hold to Available`,`Notify ${a.opps.filter(o=>o.units.includes(id)).map(o=>seatName(a,o.rep)).join(', ')||'the manager'}`]}),
     apply(a,id){const u=findUnit(a,id),prev={...u};u.status='available';delete u.holdDays;return ()=>Object.assign(u,prev);}},
   create_hold_approval:{label:'Create missing hold approval',
-    plan:(a,id)=>({changes:[`Create an approval request for the hold on ${id}`,'Send it to the account\'s managers']}),
+    plan:(a,id)=>({changes:[`Create an approval request for the hold on ${id}`,'Send it to the workspace\'s managers']}),
     apply(a,id){const u=findUnit(a,id),ap={id:uid('AP'),what:`Hold · ${id}`,ageDays:0};u.approval=true;a.approvalsPending.push(ap);return ()=>{u.approval=false;a.approvalsPending=a.approvalsPending.filter(x=>x!==ap);};}},
   reassign_orphans:{label:'Reassign orphaned opportunities',param:'rep',
     plan(a,_,p){const off=a.seats.filter(s=>!s.active).map(s=>s.id),os=a.opps.filter(o=>off.includes(o.rep));return {changes:os.map(o=>`Move ${o.id} from ${seatName(a,o.rep)} to ${seatName(a,p.rep)}`),os:os.map(o=>({id:o.id,rep:o.rep}))};},
@@ -313,13 +306,13 @@ const OPS={
     plan:a=>({changes:[`Merge ${a.dupContacts} duplicate pairs, keeping the most recently active record`,'Move activities and opportunities to the kept record']}),
     apply(a){const n=a.dupContacts;a.dupContacts=0;return ()=>a.dupContacts=n;}},
   contain_optout:{label:'Contain opted-out send',
-    plan(a,id){const m=a.optOutSends.find(x=>x.id===id);return {changes:[`Pause the automation "${m.automation}"`,`Open a compliance incident for ${m.id} and notify the DPO`,'Draft the account-owner notice']};},
+    plan(a,id){const m=a.optOutSends.find(x=>x.id===id);return {changes:[`Pause the automation "${m.automation}"`,`Open a compliance incident for ${m.id} and notify the DPO`,'Draft the workspace-owner notice']};},
     apply(a,id){const m=a.optOutSends.find(x=>x.id===id);m.contained=true;const inc={id:uid('CI'),acct:a.id,what:`Message to opted-out contact (${m.id})`,at:Date.now(),status:'open'};(CS.complianceIncidents=CS.complianceIncidents||[]).unshift(inc);return ()=>{m.contained=false;CS.complianceIncidents=CS.complianceIncidents.filter(x=>x!==inc);};}},
   apply_settings_fix:{label:'Apply Settings fix',consent:true,
     plan:a=>({changes:a.drift.map(d=>`${d.what}: align Settings with what the CRM uses`)}),
     apply(a){const prev=a.drift;a.drift=[];return ()=>a.drift=prev;}},
   undo_import:{label:'Undo import batch past window',p1:true,
-    plan(a,id){const i=a.imports.find(x=>x.id===id);return {changes:[`Delete the ${i.created} records ${i.id} created`,`Restore the previous values on the ${i.matched} records it matched`,'Keep the batch in Data activity marked Undone']};},
+    plan(a,id){const i=a.imports.find(x=>x.id===id);return {changes:[`Delete the ${i.created} records ${i.id} created`,`Restore the previous values on the ${i.matched} records it matched`,'Keep the batch in the import list, marked Undone']};},
     apply(a,id){const i=a.imports.find(x=>x.id===id),prev=i.status;i.status='undone';return ()=>i.status=prev;}},
   retry_job:{label:'Retry job',
     plan(a,id){const j=a.jobs.find(x=>x.id===id),u=findUnit(a,j.target);const prop=u?OPS.rerun_propagation.plan(a,u.dev):null;return {changes:[`Re-run ${j.kind} for ${j.target}`,...(prop?prop.changes.filter(c=>!c.startsWith('Close')):[])],prop,dev:u?.dev};},
@@ -360,10 +353,10 @@ const SESSION_MS=H;
 const activeSession=acctId=>CS.sessions.find(s=>s.acct===acctId&&s.staff===CS.me&&!s.endedAt&&s.end>Date.now());
 function openSession(acctId,asUser,level,reason){
   const a=acct(acctId),s={id:uid('SS'),acct:acctId,asUser,level,reason,staff:CS.me,start:Date.now(),end:Date.now()+SESSION_MS};
-  CS.sessions.unshift(s);log({kind:'session',acct:acctId,text:`Opened ${level==='L2'?'act-as':'read-only'} support session as ${seatName(a,asUser)}`,reason});
+  CS.sessions.unshift(s);log({kind:'session',acct:acctId,text:`Started ${level==='L2'?'a make-changes':'a view-only'} session as ${seatName(a,asUser)}`,reason});
   return s;
 }
-function endSession(id){const s=CS.sessions.find(x=>x.id===id);if(s&&!s.endedAt){s.endedAt=Date.now();log({kind:'session',acct:s.acct,text:`Ended support session as ${seatName(acct(s.acct),s.asUser)}`});}}
+function endSession(id){const s=CS.sessions.find(x=>x.id===id);if(s&&!s.endedAt){s.endedAt=Date.now();log({kind:'session',acct:s.acct,text:`Ended the session as ${seatName(acct(s.acct),s.asUser)}`});}}
 function requestSensitive(acctId,what,reason){
   const r={id:uid('SD'),acct:acctId,what,reason,requestedBy:CS.me,at:Date.now(),status:'pending'};CS.sensitive.unshift(r);
   log({kind:'sensitive',acct:acctId,text:`Requested sensitive data: ${what}`,reason,customerVisible:false});return r;
@@ -379,8 +372,8 @@ Object.assign(CS,{activeSession,openSession,endSession,requestSensitive,decideSe
 
 // ---------- seed staff log ----------
 const seedLog=[
-  {days:3,staff:'anna',acct:'mercury',kind:'session',text:'Opened read-only support session as Chris Galea',reason:'Ticket #1182: approvals not showing'},
-  {days:3,staff:'anna',acct:'mercury',kind:'session',text:'Ended support session as Chris Galea'},
+  {days:3,staff:'anna',acct:'mercury',kind:'session',text:'Started a view-only session as Chris Galea',reason:'Ticket #1182: approvals not showing'},
+  {days:3,staff:'anna',acct:'mercury',kind:'session',text:'Ended the session as Chris Galea'},
   {days:5,staff:'luke',acct:'gozo',kind:'repair',text:'Re-run unit propagation · xaghra',reason:'Alert: sold unit still shortlisted',ticket:'#1170'},
   {days:6,staff:'paul',acct:'vella',kind:'commercial',text:'Set activation clearance for Verdala: Covered by terms',reason:'Contract §4.2 founding terms'},
 ];

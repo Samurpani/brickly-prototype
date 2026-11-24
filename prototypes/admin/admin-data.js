@@ -1,5 +1,5 @@
-// Control Station seed data: Bricly staff, customer accounts and platform state.
-// Every account carries deliberate problems so each console module has something real to find.
+// Bricly Admin seed data: Bricly staff, customer workspaces and platform state.
+// Every workspace carries deliberate problems so each console module has something real to find.
 // Times are relative: `days`/`h` = ago; `dueDays`/`dueH` negative = overdue.
 (function(){
 const STAFF=[
@@ -139,7 +139,7 @@ const ACCOUNTS=[
   onboarding:{startedDays:9,steps:[
     {k:'provisioned',label:'Workspace provisioned',done:true,days:9},
     {k:'team',label:'Team invited',done:true,days:7},
-    {k:'units',label:'Units imported and reviewed',done:false,waitingDays:6,queue:'FQ-308'},
+    {k:'units',label:'Units imported and reviewed',done:false,waitingDays:6,req:'RQ-1039'},
     {k:'wa',label:'WhatsApp connected for reps',done:false},
     {k:'opps',label:'First real opportunities',done:false},
     {k:'gate',label:'Success gate: pipeline live',done:false},
@@ -186,7 +186,7 @@ const ACCOUNTS=[
   leadsUnassigned:[],approvalsPending:[],dupContacts:0,optOutSends:[],drift:[],imports:[],jobs:[],
   onboarding:{startedDays:2,steps:[
     {k:'provisioned',label:'Workspace provisioned',done:true,days:2},
-    {k:'team',label:'Team invited',done:false,queue:'FQ-313'},
+    {k:'team',label:'Team invited',done:false},
     {k:'units',label:'Units imported and reviewed',done:false},
     {k:'wa',label:'WhatsApp connected for reps',done:false},
     {k:'opps',label:'First real opportunities',done:false},
@@ -195,40 +195,6 @@ const ACCOUNTS=[
   notes:[{by:'sam',days:2,text:'Signed. Launch package starts with a brand consultation next week.'}],
 },
 ];
-
-// Concierge fulfilment queue. `dueH` = hours until due (negative = overdue), `slaH` = SLA length.
-const QUEUE=[
-  {id:'FQ-311',type:'Custom render',acct:'vella',dev:'dolphin',ctx:'OPP-1007 · kitchen in oak finish',assignee:'mira',status:'in_production',slaH:24,dueH:5,hours:2.5},
-  {id:'FQ-312',type:'Custom render',acct:'mercury',dev:'mercury',ctx:'OPP-2006 · penthouse terrace at dusk',assignee:null,status:'requested',slaH:24,dueH:4,hours:0},
-  {id:'FQ-308',type:'Unit schedule import',acct:'onyx',dev:'onyx',ctx:'14-page PDF price list → import CSV',assignee:null,status:'requested',slaH:72,dueH:-72,hours:0},
-  {id:'FQ-305',type:'Studio brief',acct:'harbour',dev:'grandharbour',ctx:'Launch package · brand consultation',assignee:'theo',status:'in_production',slaH:240,dueH:200,hours:6},
-  {id:'FQ-306',type:'Brochure',acct:'gozo',dev:'xaghra',ctx:'Reprint with updated availability',assignee:'theo',status:'revision',slaH:48,dueH:20,hours:3},
-  {id:'FQ-301',type:'Present media prep',acct:'vella',dev:'verdala',ctx:'Room media for 3 unit types',assignee:'mira',status:'delivered',slaH:72,dueH:-30,hours:7},
-  {id:'FQ-320',type:'New development review',acct:'vella',dev:'vinci',ctx:'Vinci · setup submitted by Joseph Vella',assignee:null,status:'requested',slaH:48,dueH:45,hours:0,review:'vinci'},
-  {id:'FQ-313',type:'Onboarding provisioning',acct:'harbour',dev:'grandharbour',ctx:'Team invites and roles',assignee:'anna',status:'requested',slaH:48,dueH:40,hours:0},
-];
-
-// New development reviews: a developer submits the setup, Bricly checks it, then tells them it's ready.
-const DEV_REVIEWS=(()=>{
-  const types=[['2 bed',96,365000],['3 bed',128,465000],['1 bed',68,285000]],units=[];
-  ['A','B','C'].forEach(b=>{for(let f=1;f<=5;f++)for(let n=1;n<=3;n++){
-    if(units.length>=42)return;
-    const [t,m2,p]=f===5&&n===1?['Penthouse',165,690000]:types[n-1];
-    units.push({id:`${b}-${f}0${n}`,type:t,m2,price:p+f*6000,plan:true,flags:[]});}});
-  const u=id=>units.find(x=>x.id===id);
-  u('A-102').price=null;u('A-102').flags.push('Missing price');
-  u('B-101').flags.push('Duplicate unit');u('B-101').dupRows=2;
-  [['C-401','MR-TypeC-PH.pdf'],['B-102','Block-B-ground-2.pdf'],['A-201','Plan 17.pdf']].forEach(([id,f])=>{u(id).plan=false;u(id).flags.push('No floor plan');u(id).suggested=f;});
-  return {vinci:{dev:'vinci',name:'Vinci',acct:'vella',by:'Joseph Vella',email:'joseph@vellaholdings.mt',submittedH:3,
-    answers:[['Location','Triq il-Qammieħ, Mellieħa'],['Type','Apartments · 3 blocks'],['Completion','Q4 2027'],['Launch','Planned 18 Jan 2027'],['Buyers','Local upgraders, second-home buyers, overseas relocators'],['Countries','Malta, United Kingdom, Italy, Germany'],['Pricing','Prices set in the availability list'],['Production','Bricly produces everything']],
-    units,
-    files:[{k:'avail',n:'Availability list',f:'MR availability 30-Sep.xlsx',total:43,done:43,note:'43 rows read as 42 units'},
-      {k:'plans',n:'Floor plans',f:'24 files',total:24,done:21,note:'not matched',unmatched:['MR-TypeC-PH.pdf','Block-B-ground-2.pdf','Plan 17.pdf']},
-      {k:'ext',n:'Exterior renders',f:'6 files',total:6,done:6,note:'not tagged'},
-      {k:'int',n:'Interior renders',f:'8 files',total:8,done:5,note:'not tagged',untagged:['Living-v2.jpg','Kitchen-wip.jpg','Bed-2.jpg']},
-      {k:'arch',n:'Architectural drawings',f:'MR-arch-set-rev3.pdf',total:18,done:18,note:''}],
-    checks:{units:false,prices:false,plans:false,renders:false},messages:[]}};
-})();
 
 const SERVICES=[
   {id:'api',name:'CRM API',status:'ok',latency:182,errors:0.3},
@@ -245,9 +211,9 @@ const RELEASES=[
   {v:'2026.11.05',days:12,note:'Approvals: delegate to a deputy manager'},
 ];
 const FLAGS=[
-  {key:'present_v3',label:'Present Mode v3',ring:'Founding cohort',scope:'account',on:['vella','gozo']},
-  {key:'proposals',label:'Buyer proposals',ring:'Internal',scope:'account',on:['vella']},
-  {key:'wa_parser_dates',label:'WhatsApp parser · date phrases',ring:'All accounts',scope:'account',on:['vella','mercury','sliema','gozo']},
+  {key:'present_v3',label:'Present Mode v3',ring:'Founding cohort',scope:'workspace',on:['vella','gozo']},
+  {key:'proposals',label:'Buyer proposals',ring:'Internal',scope:'workspace',on:['vella']},
+  {key:'wa_parser_dates',label:'WhatsApp parser · date phrases',ring:'All workspaces',scope:'workspace',on:['vella','mercury','sliema','gozo']},
   {key:'level_plans',label:'Level plans',ring:'Founding cohort',scope:'development',on:['dolphin','verdala','xaghra']},
 ];
 
@@ -258,7 +224,7 @@ const DSARS=[
 ];
 const RETENTION={vella:'6 years',mercury:'6 years',sliema:'5 years',onyx:'6 years',gozo:'6 years',harbour:'6 years'};
 
-// Customer-side audit history (what the account owner sees in Settings › Data and privacy).
+// Customer-side audit history (what the workspace owner sees in Settings › Data and privacy).
 const CUSTOMER_AUDIT={
   vella:[{days:2,who:'Joseph Vella',what:'Staged a revision to Dolphin Court pricing'},{days:9,who:'Maria Spiteri',what:'Imported 412 contacts (IMP-1052)'}],
   mercury:[{days:1,who:'Chris Galea',what:'Changed hold expiry to 72h'}],
@@ -277,5 +243,5 @@ const BUYERS={
   'OPP-5001':['Hugh Bartolo','+356 7922 9001'],'OPP-5002':['Ella Calleja','+356 9915 4407'],'OPP-5004':['Ian Tanti','+356 7939 7012'],
 };
 
-window.CS_SEED={STAFF,ACCOUNTS,QUEUE,DEV_REVIEWS,SERVICES,RELEASES,FLAGS,DSARS,RETENTION,CUSTOMER_AUDIT,BUYERS};
+window.CS_SEED={STAFF,ACCOUNTS,SERVICES,RELEASES,FLAGS,DSARS,RETENTION,CUSTOMER_AUDIT,BUYERS};
 })();
