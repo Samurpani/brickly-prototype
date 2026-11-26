@@ -2471,3 +2471,65 @@ html[data-theme="dark"] .app .crm-brand-logo { filter:invert(1); }
 .app #p-opp .fi.sys.uhx-fi.ok { color: var(--crm-on-success-container); background: var(--crm-success-container); }
 .app #p-opp .fi.sys.uhx-fi.bad { color: var(--crm-on-error-container); background: var(--crm-error-container); }
 .app #p-unit .uhx-unitpage .uhx-banner { margin-top: 10px; }
+
+/* ---------- Hold request dialog: step 1 choose, step 2 hold details (unit-hold.js) ---------- */
+.uhx-modal .uhx-box { display: flex; flex-direction: column; max-height: calc(100vh - 48px); }
+.uhx-modal .uhx-box #uh-list { min-height: 0; overflow: auto; margin: 0 -16px; padding: 0 16px 2px; }
+.uhx-modal .uhx-box-2 { width: 480px; }
+.uhx-step { margin-bottom: 4px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--primary); }
+.uhx-for { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.uhx-for > div { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 6px; background: var(--sc-low); min-width: 0; }
+.uhx-for span { font-size: 11px; color: var(--on-variant); }
+.uhx-for b { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; }
+.uhx-for em { font-style: normal; font-size: 11px; color: var(--on-variant); }
+.uhx-av.sm { width: 18px; height: 18px; flex: 0 0 18px; font-size: 8.5px; }
+.uhx-fields { display: flex; flex-direction: column; gap: 14px; }
+.uhx-field label { display: flex; align-items: baseline; gap: 6px; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+.uhx-field label i { font-style: normal; font-size: 11px; font-weight: 400; color: var(--on-variant); }
+.uhx-field :is(input, textarea) { width: 100%; padding: 9px 10px; border: 1px solid var(--outline); border-radius: 6px; background: var(--surface); color: var(--on-surface); font-size: 14px; }
+.uhx-field :is(input, textarea):focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent); }
+.uhx-field input.bad { border-color: var(--crm-error, #b3261e); }
+.uhx-field textarea { font-size: 13px; resize: vertical; }
+.uhx-days { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.uhx-days input { width: 96px; font-size: 16px; font-weight: 600; }
+.uhx-days-l { font-size: 13px; color: var(--on-variant); }
+.uhx-quick { display: flex; gap: 6px; margin-left: auto; }
+.uhx-q { padding: 5px 10px; border: 1px solid var(--outline); border-radius: 999px; background: var(--surface); color: var(--on-surface); font-size: 12px; cursor: pointer; }
+.uhx-q:hover { background: var(--sc-lowest); }
+.uhx-q.on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, var(--surface)); color: var(--primary); }
+.uhx-help { margin-top: 6px; font-size: 12px; line-height: 16px; color: var(--on-variant); }
+.uhx-help.bad { color: var(--crm-error, #b3261e); }
+.uhx-help.warn { color: var(--crm-on-warning-container); }
+.uhx-box-2 .uhx-sum { margin-top: 16px; }
+.uhx-foot .uhx-sp { flex: 1; }
+
+/* ---------- Approvals: records as clickable chips, source link (approvals.js) ---------- */
+.app .apq-link { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 2px 9px 2px 7px; border: 1px solid var(--outline-variant); border-radius: 999px; background: var(--surface); color: var(--on-surface); font: inherit; font-size: 12px; line-height: 16px; cursor: pointer; white-space: nowrap; }
+.app .apq-link svg { flex: none; color: var(--on-variant); }
+.app .apq-link:hover { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 6%, var(--surface)); color: var(--primary); }
+.app .apq-link:hover svg { color: var(--primary); }
+.app .apq-link.k-opp { font-weight: 500; }
+.app #p-approvals .apq-d-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.app #p-approvals .apq-v-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 400; }
+.app .apq-v-mu { font-size: 12px; font-weight: 400; color: var(--on-variant); }
+.app .apq-v-mu.warn { color: var(--crm-on-warning-container); }
+.app .apq-src-link { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border: 1px solid var(--outline-variant); border-radius: 999px; background: none; color: var(--on-variant); font: inherit; font-size: 12px; cursor: pointer; }
+.app .apq-src-link:hover { border-color: var(--primary); color: var(--primary); }
+.app #p-approvals .apq-ctx-row { margin: 0 -6px 6px; padding: 6px; border-radius: 6px; cursor: pointer; }
+.app #p-approvals .apq-ctx-row:hover { background: var(--sc-lowest); }
+.app #p-approvals .apq-ctx-row .apq-v-chips { margin-top: 6px; }
+
+/* ---------- Opportunity: floating "Approve hold" bar for managers ---------- */
+.app .apq-oppbar { position: sticky; bottom: 16px; z-index: 20; display: flex; align-items: center; gap: 16px; margin: 20px auto 0; padding: 12px 14px 12px 16px; max-width: 980px; border: 1px solid var(--outline); border-left: 4px solid var(--crm-warning, #c58a12); border-radius: 10px; background: var(--surface); box-shadow: 0 8px 28px rgba(0,0,0,.14); }
+.app .apq-oppbar-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.app .apq-oppbar-t { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+.app .apq-oppbar-t b { font-weight: 600; }
+.app .apq-oppbar-mu { font-size: 12px; color: var(--on-variant); }
+.app .apq-oppbar-p { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--on-variant); }
+.app .apq-oppbar-p b { color: var(--on-surface); font-weight: 600; }
+.app .apq-oppbar-why { color: var(--crm-on-warning-container); }
+.app .apq-oppbar-acts { display: flex; align-items: center; gap: 8px; flex: none; }
+.app .apq-oppbar-acts .btn-primary:disabled { opacity: .45; cursor: not-allowed; }
+.app .apq-oppbar .apq-tag { padding: 0 6px; border-radius: 3px; font-size: 11px; line-height: 18px; background: var(--crm-error-container); color: var(--crm-on-error-container); }
+.app .apq-link { max-width: 100%; }
+.app .apq-link span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

@@ -2885,6 +2885,10 @@ const OPPS = [
   {id:'OPP-1023',lead:'Sofia Grech',devs:['La Lex'],units:['#CM9612'],stage:'Lost',source:'Portal',budget:350,value:340,tags:[],rep:'Sarah',next:{d:'—',t:'Closed — unresponsive'},ago:'20 days',lost:{reason:'Dead lead',when:'Aug 11'}},
   {id:'OPP-1031',lead:'Rita Attard',devs:['Dolphin Court'],units:['#CM1204'],stage:'New Lead',source:'Portal',budget:300,value:210,tags:[],rep:'Unassigned',unassigned:true,next:{d:'Today',t:'Claim and contact'},ago:'Today'},
   {id:'OPP-1032',lead:'Owen Micallef',devs:['Dolphin Court'],units:['#CM1210'],stage:'New Lead',source:'Meta Lead Form',budget:750,value:720,tags:[],rep:'Unassigned',unassigned:true,next:{d:'Today',t:'Claim and contact'},ago:'Today'},
+  // Opportunities behind the seeded Approvals requests (REQ-1042, REQ-1044, REQ-1045), so every request links to one.
+  {id:'OPP-1033',lead:'Luca Camilleri',devs:['La Lex'],units:['#CM9822'],stage:'Appointment Completed',source:'Referral',budget:360,value:350,tags:['Cash Buyer'],rep:'Karl Zammit',next:{d:'Tue',t:'Second viewing with his partner'},ago:'Today'},
+  {id:'OPP-1034',lead:'Joseph Grech',devs:['Dolphin Court'],units:['#CM1203'],stage:'Negotiating',source:'Walk-in',budget:480,value:480,tags:['Cash Buyer'],rep:'Karl Zammit',next:{d:'Today',t:'Price exception in Approvals'},ago:'Today'},
+  {id:'OPP-1035',lead:'Anna Spiteri',devs:['Onyx Rise'],units:['#CM9710'],stage:'Appointment Completed',source:'Website',budget:470,value:465,tags:[],rep:'Sam',next:{d:'Today',t:'Hold #CM9710 for Anna'},ago:'Today'},
 ];
 
 // Pre-commit stages show client budget (~estimate); from Negotiating on, the real offer/unit value.
@@ -5308,6 +5312,8 @@ function renderOpp(){
       `<div class="opp-grid"><div>${feedCard(o,x)}${crPackPanelHtml(o,x)}${oppAutosHtml(o,x)}</div><div>${railHtml(o,x,ji)}</div></div>`
       )
     : oppHeadHtml(o,{label:o.stage}) + heroHtml(o,x,ji) + tabsLayoutHtml(o,x,ji);
+  // A hold waiting for approval floats at the bottom for managers (approvals.js).
+  if(typeof apOppBarHtml==='function') document.getElementById('opp-root').insertAdjacentHTML('beforeend',apOppBarHtml(o));
 }
 function oppQuickEditOpen(id,field){
   const o=OPPS.find(item=>item.id===id);

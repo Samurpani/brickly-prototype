@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bricly · Holds and Approvals · Developer handoff</title>
+<style>
+  :root { --ink:#1d1f1a; --mu:#5f6357; --line:#e3e1d8; --bg:#faf9f5; --card:#fff; --pri:#56652a; --pri-c:#eef1e2; --warn:#fbeed5; --warn-ink:#6b4a0c; --bad:#fbe1dc; --bad-ink:#7a1f12; --info:#e5eef8; --info-ink:#2f5a8a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
+  header.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 28px; background: rgba(250,249,245,.94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+  header.top b { font-size: 15px; }
+  header.top a.btn { padding: 7px 14px; border-radius: 8px; background: var(--pri); color: #fff; text-decoration: none; font-size: 13px; font-weight: 600; }
+  .wrap { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 40px; max-width: 1240px; margin: 0 auto; padding: 32px 28px 80px; }
+  nav.toc { position: sticky; top: 72px; align-self: start; font-size: 13px; }
+  nav.toc a { display: block; padding: 4px 0; color: var(--mu); text-decoration: none; }
+  nav.toc a:hover { color: var(--pri); }
+  main { min-width: 0; }
+  h1 { margin: 0 0 6px; font-size: 30px; line-height: 1.2; }
+  h2 { margin: 56px 0 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 22px; }
+  h3 { margin: 32px 0 8px; font-size: 17px; }
+  p { margin: 0 0 10px; max-width: 760px; }
+  .meta { color: var(--mu); font-size: 13px; }
+  .links { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 8px; }
+  .links a { padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 600; }
+  .links a.pri { background: var(--pri); border-color: var(--pri); color: #fff; }
+  table { width: 100%; margin: 10px 0 16px; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 13.5px; }
+  th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: #f3f2ec; font-weight: 600; font-size: 12.5px; }
+  tr:last-child td { border-bottom: 0; }
+  code { padding: 1px 5px; border-radius: 4px; background: #efeee7; font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  ol.proc { margin: 8px 0 16px; padding-left: 0; list-style: none; counter-reset: s; }
+  ol.proc > li { position: relative; margin: 0 0 10px; padding-left: 36px; counter-increment: s; max-width: 760px; }
+  ol.proc > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--pri); color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  ol.proc > li .res { display: block; color: var(--mu); font-size: 13.5px; }
+  ul { max-width: 760px; padding-left: 20px; }
+  .note, .caution { margin: 12px 0 16px; padding: 10px 14px; border-radius: 8px; max-width: 760px; font-size: 14px; }
+  .note { background: var(--pri-c); }
+  .caution { background: var(--warn); color: var(--warn-ink); }
+  .note b, .caution b { display: block; font-size: 12px; letter-spacing: .06em; }
+  figure { margin: 14px 0 24px; }
+  figure img { display: block; max-width: 100%; border: 1px solid var(--line); border-radius: 10px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  figure.sm img { max-width: 420px; }
+  figcaption { margin-top: 6px; color: var(--mu); font-size: 12.5px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; align-items: start; }
+  .grid2 figure { margin: 0; }
+  /* Flow diagrams */
+  .fl { margin: 14px 0 24px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow-x: auto; }
+  .fl-row { display: flex; align-items: center; gap: 0; min-width: max-content; }
+  .fl-row + .fl-row { margin-top: 14px; }
+  .fl-lane { margin-bottom: 8px; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--mu); }
+  .fl-box { display: flex; flex-direction: column; justify-content: center; width: 138px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fbfaf7; font-size: 13px; line-height: 1.35; }
+  .fl-box b { font-size: 13px; }
+  .fl-box span { color: var(--mu); font-size: 12px; }
+  .fl-box.user { border-color: #c9d2a8; background: var(--pri-c); }
+  .fl-box.sys { border-style: dashed; }
+  .fl-box.dec { border-color: #e6cf98; background: var(--warn); }
+  .fl-box.ok { border-color: #b9d9bd; background: #e3f1e3; }
+  .fl-box.bad { border-color: #efc2ba; background: var(--bad); }
+  .fl-arrow { display: flex; align-items: center; justify-content: center; width: 24px; color: var(--mu); font-size: 18px; }
+  .fl-split { display: flex; flex-direction: column; gap: 8px; }
+  .fl-split .fl-branch { display: flex; align-items: center; }
+  .fl-split .fl-branch i { width: 66px; padding-right: 6px; color: var(--mu); font-size: 11.5px; font-style: normal; text-align: right; }
+  .fl-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; font-size: 12px; color: var(--mu); }
+  .fl-legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 5px; vertical-align: -2px; border-radius: 3px; border: 1px solid var(--line); }
+  .fl-legend .l-user::before { background: var(--pri-c); border-color: #c9d2a8; }
+  .fl-legend .l-sys::before { border-style: dashed; }
+  .fl-legend .l-dec::before { background: var(--warn); }
+  .fl-legend .l-ok::before { background: #e3f1e3; }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } nav.toc { position: static; } }
+</style>
+</head>
+<body>
+<header class="top"><b>Bricly · Holds and Approvals · Developer handoff</b><a class="btn" href="../../../prototypes/v3/Bricly_OS_Prototype_v3.html" target="_blank" rel="noopener">Open the v3 prototype</a></header>
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <a href="#purpose">1. Purpose</a>
+  <a href="#changes">2. Summary of changes</a>
+  <a href="#terms">3. Terms</a>
+  <a href="#flows">4. Flows</a>
+  <a href="#p1">5. Procedure 1 · Request a hold</a>
+  <a href="#p2">6. Procedure 2 · Review in Approvals</a>
+  <a href="#p3">7. Procedure 3 · Approve from the opportunity</a>
+  <a href="#rules">8. Rules</a>
+  <a href="#data">9. Data model</a>
+  <a href="#code">10. Files and functions</a>
+  <a href="#test">11. Test procedure</a>
+  <a href="#open">12. Open items</a>
+</nav>
+<main>
+<h1>Holds and Approvals: request, review and approve a hold</h1>
+<p class="meta">Prototype: Bricly OS v3 · Updates 32, 33 and 34 · Language: ASD-STE100 Simplified Technical English · Date: 26 November 2026</p>
+<div class="links">
+  <a class="pri" href="../../../prototypes/v3/Bricly_OS_Prototype_v3.html" target="_blank" rel="noopener">Open the v3 prototype</a>
+  <a href="../../staging-fixes/32.html">Before and after · 32</a>
+  <a href="../../staging-fixes/33.html">Before and after · 33</a>
+  <a href="../../staging-fixes/34.html">Before and after · 34</a>
+  <a href="capture.cjs">Screenshot script (capture.cjs)</a>
+</div>
+
+<h2 id="purpose">1. Purpose</h2>
+<p>This document tells developers how a rep requests a hold on a unit, and how a sales manager reviews and approves it.</p>
+<p>A hold keeps a unit for one buyer for a number of days. A hold always belongs to an opportunity. A sales manager must approve each hold. Until approval, the unit stays Available.</p>
+
+<h2 id="changes">2. Summary of changes</h2>
+<table><thead><tr><th>Area</th><th>Before</th><th>After</th></tr></thead><tbody>
+<tr><td>Put on hold dialog (update 32)</td><td>One step. The hold was always 14 days. No offer price. The summary was at the bottom of a long list, so users did not see it. The button was sometimes off screen.</td><td>Two steps. Step 2 is a form: the user types the days (1–14) and checks the offer price. The buttons are always on screen.</td></tr>
+<tr><td>Approvals detail (update 33)</td><td>Unit and development were plain text. The buyer was an underlined link only on some requests.</td><td>Chips for the opportunity, the unit and the development. Each chip opens its page. Every request has an opportunity.</td></tr>
+<tr><td>Approvals hold terms (update 33)</td><td>Hold until and the list price only.</td><td>Hold for (days and date), List price, Offer price and the difference.</td></tr>
+<tr><td>Queue text (update 33)</td><td>“1st of 2 requests on #CM9822 · first come, first served”, “Only request on this unit”, “Only one on unit”.</td><td>Removed. If a request must wait, the yellow note tells why. Cards show “Waiting in line”.</td></tr>
+<tr><td>Request source (update 33)</td><td>“Filed 08:12 by Sam via App” was text.</td><td>“via WhatsApp · conversation” opens the WhatsApp thread. “via App” opens the opportunity.</td></tr>
+<tr><td>Opportunity page (update 34)</td><td>A manager had to go back to Approvals to approve.</td><td>A floating bar shows the waiting hold with <b>Approve hold for &lt;buyer&gt;</b> and <b>View the line</b>.</td></tr>
+</tbody></table>
+
+<h2 id="terms">3. Terms</h2>
+<table><thead><tr><th>Term</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Hold</td><td>A unit kept for one buyer for 1 to 14 days. It needs approval from a sales manager.</td></tr>
+<tr><td>Hold request</td><td>A request in Approvals, type <code>hold</code>. Example: REQ-1041.</td></tr>
+<tr><td>List price</td><td>The price of the unit in Bricly.</td></tr>
+<tr><td>Offer price</td><td>The price the buyer offered. It is the list price unless the rep changes it.</td></tr>
+<tr><td>Line</td><td>All open hold and reservation requests on one unit, in the order they arrived. The first one is decided first.</td></tr>
+<tr><td>Chip</td><td>A small rounded button with an icon. It opens a record: opportunity, unit or development.</td></tr>
+</tbody></table>
+
+<h2 id="flows">4. Flows</h2>
+<h3>4.1 Request a hold</h3>
+<div class="fl">
+  <div class="fl-lane">Rep</div>
+  <div class="fl-row">
+    <div class="fl-box user"><b>Put on hold</b><span>Opportunity › Linked units, timeline or Units page</span></div>
+    <div class="fl-arrow">→</div>
+    <div class="fl-split">
+      <div class="fl-branch"><i>From one unit</i><div class="fl-box sys"><b>Skip step 1</b><span>Unit is known</span></div></div>
+      <div class="fl-branch"><i>From Units</i><div class="fl-box user"><b>Step 1 · Choose the buyer</b><span>Pick an opportunity</span></div></div>
+      <div class="fl-branch"><i>From Actions</i><div class="fl-box user"><b>Step 1 · Choose the unit</b><span>Linked or other unit</span></div></div>
+    </div>
+    <div class="fl-arrow">→</div>
+    <div class="fl-box user"><b>Step 2 · Hold details</b><span>Days 1–14 (required) · Offer price · Note</span></div>
+    <div class="fl-arrow">→</div>
+    <div class="fl-box user"><b>Request hold</b><span>or Join the line if others are first</span></div>
+    <div class="fl-arrow">→</div>
+    <div class="fl-box sys"><b>Request in Approvals</b><span>Unit stays Available · opportunity shows Hold requested</span></div>
+  </div>
+</div>
+<h3>4.2 Decide the hold</h3>
+<div class="fl">
+  <div class="fl-lane">Sales manager</div>
+  <div class="fl-row">
+    <div class="fl-split">
+      <div class="fl-branch"><i>Queue</i><div class="fl-box user"><b>Approvals › request</b><span>Chips, terms, prices, context</span></div></div>
+      <div class="fl-branch"><i>Record</i><div class="fl-box user"><b>Opportunity page</b><span>Floating bar</span></div></div>
+    </div>
+    <div class="fl-arrow">→</div>
+    <div class="fl-box dec"><b>First in line?</b><span>No other holder and no earlier request</span></div>
+    <div class="fl-arrow">→</div>
+    <div class="fl-split">
+      <div class="fl-branch"><i>Yes · Approve</i><div class="fl-box ok"><b>Unit On hold</b><span>Until the date · opportunity Held · Undo in toast</span></div></div>
+      <div class="fl-branch"><i>Yes · Reject</i><div class="fl-box bad"><b>Unit stays Available</b><span>Reason goes to the rep</span></div></div>
+      <div class="fl-branch"><i>No</i><div class="fl-box sys"><b>Approve is off</b><span>Note says who is first · View the line</span></div></div>
+    </div>
+  </div>
+</div>
+<h3>4.3 Links from a request</h3>
+<div class="fl">
+  <div class="fl-row">
+    <div class="fl-box user"><b>Approvals request</b><span>REQ-1042</span></div>
+    <div class="fl-arrow">→</div>
+    <div class="fl-split">
+      <div class="fl-branch"><i>Opportunity chip</i><div class="fl-box sys"><b>Opportunity page</b><span>Bar + Back to Approvals</span></div></div>
+      <div class="fl-branch"><i>Unit chip</i><div class="fl-box sys"><b>Unit page</b><span>openUnit</span></div></div>
+      <div class="fl-branch"><i>Dev chip</i><div class="fl-box sys"><b>Development page</b><span>openDev</span></div></div>
+      <div class="fl-branch"><i>via WhatsApp</i><div class="fl-box sys"><b>Conversations · WhatsApp</b><span>Thread the request came from</span></div></div>
+      <div class="fl-branch"><i>via App</i><div class="fl-box sys"><b>Opportunity activity</b><span>Where it was filed</span></div></div>
+      <div class="fl-branch"><i>Other demand</i><div class="fl-box sys"><b>That request</b><span>In the same queue</span></div></div>
+    </div>
+  </div>
+  <div class="fl-legend"><span class="l-user">User action</span><span class="l-sys">System or screen</span><span class="l-dec">Check</span><span class="l-ok">Result</span></div>
+</div>
+
+<h2 id="p1">5. Procedure 1 · Request a hold</h2>
+<ol class="proc">
+  <li>Open the opportunity. In <b>Linked units</b>, select <b>Put on hold</b> on the unit. <span class="res">Step 2, Hold details, opens for that unit.</span></li>
+  <li>In <b>How many days?</b>, type a number from 1 to 14. Or select 3, 7 or 14 days. <span class="res">The help line shows the date the unit is held until.</span></li>
+  <li>Check the <b>Offer price</b>. If the buyer offered a different price, type it. <span class="res">The help line shows the difference from the list price.</span></li>
+  <li>Add a note for the manager if necessary.</li>
+  <li>Select <b>Request hold</b>. <span class="res">The request goes to Approvals. The unit stays Available. Linked units shows “Hold requested”.</span></li>
+</ol>
+<div class="grid2">
+  <figure class="sm"><img src="img/a1-linked-units.png" alt="Linked units with Put on hold"><figcaption>Figure 1. Linked units. <b>Put on hold</b> on one unit.</figcaption></figure>
+  <figure class="sm"><img src="img/a5-requested.png" alt="Linked units after the request"><figcaption>Figure 2. After the request: Hold requested, waiting in Approvals.</figcaption></figure>
+</div>
+<figure><img src="img/a2-details-empty.png" alt="Hold details, empty"><figcaption>Figure 3. Step 2. Days is empty and required. Offer price is the list price. <b>Request hold</b> is off.</figcaption></figure>
+<div class="grid2">
+  <figure><img src="img/a3-days-error.png" alt="Days over 14"><figcaption>Figure 4. 20 days is not allowed. The field and help line are red.</figcaption></figure>
+  <figure><img src="img/a4-details-filled.png" alt="Hold details filled in"><figcaption>Figure 5. 7 days and a lower offer. <b>Request hold</b> is on.</figcaption></figure>
+</div>
+<h3>From the Units page</h3>
+<p>The rep chooses the buyer first (step 1), then fills in the hold (step 2). If the unit already has requests, step 2 shows the place in line and the button is <b>Join the line</b>.</p>
+<div class="grid2">
+  <figure><img src="img/a6-step1-buyer.png" alt="Step 1 choose the buyer"><figcaption>Figure 6. Step 1. Choose the buyer. <b>Next: hold details</b>.</figcaption></figure>
+  <figure><img src="img/a7-step2-join.png" alt="Step 2 join the line"><figcaption>Figure 7. Step 2 when others are first. Place in line: 3rd.</figcaption></figure>
+</div>
+<div class="note"><b>NOTE</b>Do not send a hold request before step 2. Every path into the dialog ends on step 2.</div>
+
+<h2 id="p2">6. Procedure 2 · Review in Approvals</h2>
+<ol class="proc">
+  <li>Open <b>Approvals</b>. Select a hold request. <span class="res">The detail shows the title and three chips: opportunity, unit, development.</span></li>
+  <li>Read <b>Terms</b>: Hold for, List price, Offer price and the note.</li>
+  <li>To see more, select a chip. Or select <b>via WhatsApp · conversation</b> to read the message it came from.</li>
+  <li>Select <b>Approve</b> or <b>Reject</b>. <span class="res">If another request is first, Approve is off and a yellow note tells why.</span></li>
+</ol>
+<figure><img src="img/b1-approvals-hold.png" alt="Approvals detail for a hold"><figcaption>Figure 8. Approvals, REQ-1041. Chips under the title. List price and offer price in Terms.</figcaption></figure>
+<figure><img src="img/b2-chips.png" alt="Detail header with chips and source link"><figcaption>Figure 9. Header. “via App” and the chips are links. The queue text is removed.</figcaption></figure>
+<div class="grid2">
+  <figure><img src="img/b3-approvals-waiting.png" alt="Request waiting in line"><figcaption>Figure 10. REQ-1042 is second. Approve is off. The offer is €15,000 below list.</figcaption></figure>
+  <figure><img src="img/b4-whatsapp-source.png" alt="WhatsApp conversation"><figcaption>Figure 11. “via WhatsApp · conversation” opens the WhatsApp thread on the opportunity.</figcaption></figure>
+</div>
+
+<h2 id="p3">7. Procedure 3 · Approve from the opportunity</h2>
+<ol class="proc">
+  <li>As a sales manager, open an opportunity that has a waiting hold. Or select the opportunity chip in Approvals. <span class="res">A bar shows at the bottom of the page. It stays when you scroll.</span></li>
+  <li>Read the bar: unit, request, days, until date, list price, offer price.</li>
+  <li>To see who else wants the unit, select <b>View the line</b>. <span class="res">The unit preview opens with the priority list.</span></li>
+  <li>Select <b>Approve hold for &lt;buyer&gt;</b>. <span class="res">The unit goes On hold. The bar goes away. The toast has Undo.</span></li>
+  <li>If you came from Approvals, select <b>‹ Back to Approvals</b> to go back to the same request.</li>
+</ol>
+<figure><img src="img/c1-opp-bar.png" alt="Opportunity page with the floating bar"><figcaption>Figure 12. Daniel Vella’s opportunity, opened from Approvals. The bar is at the bottom.</figcaption></figure>
+<figure><img src="img/c2-opp-bar-close.png" alt="The bar close up"><figcaption>Figure 13. The bar: unit, request, days, list and offer price, Back to Approvals, View the line, Approve hold.</figcaption></figure>
+<div class="grid2">
+  <figure><img src="img/c3-view-line.png" alt="View the line"><figcaption>Figure 14. View the line opens the unit with the priority list.</figcaption></figure>
+  <figure><img src="img/c4-approved.png" alt="Hold approved"><figcaption>Figure 15. After approval. #CM9822 is held for Daniel until Thu 1 Oct.</figcaption></figure>
+</div>
+<figure><img src="img/c5-blocked.png" alt="Bar when another buyer holds the unit"><figcaption>Figure 16. Luca Camilleri is second. The bar says “Held for Daniel Vella” and Approve is off.</figcaption></figure>
+
+<h2 id="rules">8. Rules</h2>
+<ul>
+  <li>A hold is 1 to 14 days. The user must type or pick the days. There is no default.</li>
+  <li>The offer price starts at the list price. The user can change it. It must be more than 0.</li>
+  <li>A hold always belongs to an opportunity. Every request in Approvals has an opportunity.</li>
+  <li>Holds are first come, first served on each unit. Only the first request can be approved. The app does not show the queue position as text in Approvals; it shows “Waiting in line” and the yellow note.</li>
+  <li>Reps cannot decide holds. They do not see the bar, and Approve is off for them. Sales managers and owners decide.</li>
+  <li>The unit stays Available until a manager approves. On approval it goes On hold until the date at 18:00.</li>
+  <li>Approve from the opportunity uses the same rules, log and Undo as Approvals.</li>
+  <li>“Back to Approvals” shows only when the manager came from Approvals. It goes away when they open another page.</li>
+</ul>
+<div class="caution"><b>CAUTION</b>Do not allow more than 14 days in the API. The form blocks it, but the server must also reject it.</div>
+
+<h2 id="data">9. Data model</h2>
+<p>Hold request (one item in <code>APPROVALS</code>). New fields are marked.</p>
+<table><thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>id</code>, <code>type</code></td><td>string</td><td><code>REQ-1041</code>, <code>hold</code></td></tr>
+<tr><td><code>unit</code></td><td>unit id</td><td><code>#CM9822</code></td></tr>
+<tr><td><code>opp</code></td><td>opportunity id</td><td>Required for every unit request</td></tr>
+<tr><td><code>days</code> <b>(now user input)</b></td><td>integer 1–14</td><td>How long the hold lasts</td></tr>
+<tr><td><code>until</code></td><td>string</td><td>Today + days, 18:00. Example: <code>3 Dec, 18:00</code></td></tr>
+<tr><td><code>offer</code> <b>(new)</b></td><td>number (€)</td><td>Offer price. Defaults to the list price</td></tr>
+<tr><td><code>ask</code> <b>(new)</b></td><td>number (€)</td><td>List price when the hold was requested</td></tr>
+<tr><td><code>note</code></td><td>string</td><td>Note to the manager. Optional</td></tr>
+<tr><td><code>via</code></td><td>enum</td><td><code>App</code> · <code>WhatsApp</code> · <code>Web form</code>. Decides where the source link goes</td></tr>
+<tr><td><code>rep</code>, <code>requestedBy</code>, <code>filed</code></td><td>string</td><td>Who filed it and when</td></tr>
+<tr><td><code>decided</code>, <code>by</code>, <code>reason</code></td><td>string</td><td><code>approved</code> or <code>rejected</code>, with the manager and reason</td></tr>
+</tbody></table>
+
+<h2 id="code">10. Files and functions</h2>
+<table><thead><tr><th>File</th><th>Contents</th></tr></thead><tbody>
+<tr><td><code>prototypes/v3/unit-hold.js</code></td><td>Hold dialog. <code>uhOpen(mode, opts)</code> opens step 1 or step 2. <code>uhDetailsHtml()</code> and <code>uhDetailsSync()</code> render and check step 2. <code>uhSubmit()</code> sends. <code>uhFile(o, unit, join, {days, offer, note})</code> creates the request. <code>UH_DAYS = 14</code>.</td></tr>
+<tr><td><code>prototypes/v3/approvals.js</code></td><td>Approvals list and detail. Chips: <code>apChip</code>, <code>apOppChip</code>, <code>apUnitChip</code>, <code>apDevChip</code>. Source link: <code>apSourceHtml</code>, <code>apGoSource</code>. Opportunity bar: <code>apOppBarHtml(o)</code>, <code>apApproveFromOpp(id)</code>, <code>apBackToApprovals()</code>. <code>AP_FROM</code> remembers the request the manager came from.</td></tr>
+<tr><td><code>prototypes/v3/Bricly_OS_Prototype_v3.html</code></td><td><code>renderOpp()</code> adds the bar. Seed opportunities OPP-1033 to OPP-1035.</td></tr>
+<tr><td><code>prototypes/v3/crm-design-system.css</code></td><td>Styles: <code>.uhx-*</code> (dialog), <code>.apq-link</code> (chips), <code>.apq-oppbar</code> (bar).</td></tr>
+</tbody></table>
+
+<h2 id="test">11. Test procedure</h2>
+<ol class="proc">
+  <li>Run <code>npx playwright test tests/staging-fixes-holds.spec.cjs --reporter=line</code>. <span class="res">All tests pass.</span></li>
+  <li>Open Opportunities › Daniel Vella › Linked units › <b>Put on hold</b>. Type 20 in days. <span class="res">Request hold stays off.</span></li>
+  <li>Select 7 days. Change the offer to 440,000. Select <b>Request hold</b>. <span class="res">Approvals has a new request with 7 days and €440,000.</span></li>
+  <li>Change the user to a manager. Open Approvals › REQ-1041. Select the opportunity chip. <span class="res">The bar shows. Approve hold for Daniel works.</span></li>
+  <li>Open Approvals › REQ-1042. Select <b>via WhatsApp · conversation</b>. <span class="res">The WhatsApp thread with Luca opens.</span></li>
+</ol>
+
+<h2 id="open">12. Open items</h2>
+<ul>
+  <li>The bar shows the first waiting hold on the opportunity. If one buyer has holds on two units, decide if the bar must show both.</li>
+  <li>The bar has Approve only. Reject is in Approvals and on the unit preview. Decide if the bar needs Reject.</li>
+  <li>Approval settings may limit how far below list an offer can be. The hold form does not check that limit yet.</li>
+</ul>
+</main>
+</div>
+</body>
+</html>

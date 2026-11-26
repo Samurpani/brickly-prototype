@@ -14,16 +14,60 @@ let apTab='open', apType='all', apSel=null, apSeq=1050;
 let AP_UNDO=null;
 const AP_DECISION_BASELINES=new Map();
 const APPROVALS=[
-  {id:'REQ-1041',type:'hold',unit:'#CM9822',buyer:'Daniel Vella',opp:'OPP-1004',rep:'Sam',via:'App',filed:'08:12',age:147,until:'1 Oct, 18:00',days:5,note:'Second appointment with his partner on Tuesday.'},
-  {id:'REQ-1042',type:'hold',unit:'#CM9822',buyer:'Luca Camilleri',rep:'Karl Zammit',via:'WhatsApp',filed:'08:47',age:112,until:'29 Sep, 18:00',days:3,note:'“Can you hold the La Lex 2-bed for Luca till Tuesday?”'},
-  {id:'REQ-1043',type:'reservation',unit:'#CM9706',buyer:'Maria Borg',rep:'Sam',via:'App',filed:'09:05',age:94,deposit:10000,posBy:'24 Oct',clock:'8 days left on Maria’s hold',note:'Deposit ready by bank transfer this week.'},
-  {id:'REQ-1044',type:'price',unit:'#CM1203',buyer:'Joseph Grech',rep:'Karl Zammit',via:'WhatsApp',filed:'09:31',age:68,offer:480000,floor:482000,note:'Cash buyer, can sign the POS within two weeks.'},
-  {id:'REQ-1045',type:'hold',unit:'#CM9710',buyer:'Anna Spiteri',rep:'Sam',via:'App',filed:'10:22',age:17,until:'3 Oct, 18:00',days:7,note:''},
+  {id:'REQ-1041',type:'hold',unit:'#CM9822',buyer:'Daniel Vella',opp:'OPP-1004',rep:'Sam',via:'App',filed:'08:12',age:147,until:'1 Oct, 18:00',days:5,offer:365000,note:'Second appointment with his partner on Tuesday.'},
+  {id:'REQ-1042',type:'hold',unit:'#CM9822',buyer:'Luca Camilleri',opp:'OPP-1033',rep:'Karl Zammit',via:'WhatsApp',filed:'08:47',age:112,until:'29 Sep, 18:00',days:3,offer:350000,note:'“Can you hold the La Lex 2-bed for Luca till Tuesday?”'},
+  {id:'REQ-1043',type:'reservation',unit:'#CM9706',buyer:'Tom Azzopardi',opp:'OPP-1020',rep:'Matthew',via:'App',filed:'09:05',age:94,deposit:10000,posBy:'24 Oct',clock:'8 days left on Tom’s hold',note:'Deposit ready by bank transfer this week.'},
+  {id:'REQ-1044',type:'price',unit:'#CM1203',buyer:'Joseph Grech',opp:'OPP-1034',rep:'Karl Zammit',via:'WhatsApp',filed:'09:31',age:68,offer:480000,floor:482000,note:'Cash buyer, can sign the POS within two weeks.'},
+  {id:'REQ-1045',type:'hold',unit:'#CM9710',buyer:'Anna Spiteri',opp:'OPP-1035',rep:'Sam',via:'App',filed:'10:22',age:17,until:'3 Oct, 18:00',days:7,offer:465000,note:''},
   {id:'REQ-1046',type:'returning',buyer:'Karl Micallef',rep:'Verdala registration form',via:'Web form',filed:'10:41',age:38,dev:'Verdala',orig:'Sam',lostOpp:'OPP-0931',lost:'Lost in March · Timing',lastAct:'Sam · WhatsApp · 14 Mar',changes:[['Budget','~€300k','~€420k'],['Bedrooms','2 bed','3 bed']],note:'Same phone as March. Filled the Verdala registration form again.'},
   {id:'REQ-1047',type:'takeover',buyer:'Daniela Spiteri',opp:'OPP-1005',rep:'Sam',via:'App',filed:'10:55',age:24,orig:'Maria',lastAct:'Maria · 14 days ago',note:'Walked into the sales office yesterday and wants to view Verdala this week. Maria hasn’t replied to her since August.'},
 ];
 const AP_LOG=[];
+// The WhatsApp conversations REQ-1042 and REQ-1044 were filed from, so "via WhatsApp" opens the real thread.
+(function apSeedSources(){
+  if(typeof getExt!=='function'||typeof OPPS==='undefined') return;
+  const add=(id,msgs)=>{const o=OPPS.find(x=>x.id===id);if(o) getExt(o).comms.unshift(...msgs);};
+  add('OPP-1033',[
+    {ch:'wa',dir:'out',who:'Karl Zammit',t:'Today 08:46',text:'Leave it with me, Luca. I’m asking for the hold now and will confirm today.'},
+    {ch:'wa',dir:'in',who:'Luca Camilleri',t:'Today 08:41',text:'Hi Karl, we loved the La Lex 2-bed. Can you hold it for us till Tuesday? My partner wants to see it again. We can do €350k.'}]);
+  add('OPP-1034',[
+    {ch:'wa',dir:'out',who:'Karl Zammit',t:'Today 09:30',text:'Thanks Joseph. €480k is under the floor, so I need a manager to approve it. I’ll come back to you today.'},
+    {ch:'wa',dir:'in',who:'Joseph Grech',t:'Today 09:24',text:'We can do €480,000 cash for #CM1203 and sign the promise of sale within two weeks.'}]);
+})();
 function apUnit(id){return typeof UN==='function'?UN(id):null;}
+function apOpp(id){return id&&typeof OPPS!=='undefined'?OPPS.find(o=>o.id===id)||null:null;}
+function apJs(v){return String(v).replace(/\\/g,'\\\\').replace(/'/g,"\\'");}
+// Records on a request are chips that open them: the opportunity, the unit and the development.
+const AP_ICON={
+  opp:'<svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="7" cy="5" r="2.5"/><path d="M2.5 12.5c.6-2.4 2.3-3.5 4.5-3.5s3.9 1.1 4.5 3.5"/></svg>',
+  unit:'<svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="2" y="2" width="10" height="10" rx="1.5"/><path d="M2 7h10M7 2v10"/></svg>',
+  dev:'<svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M2.5 12.5V5l4.5-3 4.5 3v7.5M5.5 12.5v-3h3v3"/></svg>',
+  src:'<svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M2.5 3.5h9v6h-5l-3 2.5v-2.5h-1z"/></svg>'
+};
+function apChip(kind,label,fn,title){return `<button type="button" class="apq-link k-${kind}" data-ap-link="${kind}" onclick="event.stopPropagation();${fn}" title="${xesc(title||'Open '+label)}">${AP_ICON[kind]}<span>${xesc(label)}</span></button>`;}
+function apOppChip(r,id=r.opp){const o=apOpp(id);return o?apChip('opp',`${o.lead} · ${o.id}`,`apGoOpp('${o.id}','${r.id}')`,`Open ${o.lead}’s opportunity`):'';}
+function apUnitChip(id){const u=apUnit(id);return u?apChip('unit',u.id,`apGoUnit('${apJs(u.id)}')`,`Open unit ${u.id}`):'';}
+function apDevChip(name){const d=name&&typeof DEV==='function'?DEV(name):null;return d?apChip('dev',d.name||name,`apGoDev('${apJs(d.id||name)}')`,`Open ${d.name||name}`):'';}
+function apChipsHtml(r){const u=apUnit(r.unit);return [apOppChip(r),apUnitChip(r.unit),u?apDevChip(u.dev):''].filter(Boolean).join('');}
+// Where the request came from. A WhatsApp request opens the buyer's conversation; one filed in the app opens the opportunity.
+function apSourceHtml(r){
+  const target=r.opp||r.newOpp||r.lostOpp, via=r.via||'App';
+  if(!apOpp(target)) return `via ${xesc(via)}`;
+  return `<button type="button" class="apq-src-link" data-ap-link="src" onclick="apGoSource('${r.id}')" title="${via==='WhatsApp'?'Open the conversation this came from':'Open the opportunity this was filed from'}">${AP_ICON.src}via ${xesc(via)}${via==='WhatsApp'?' · conversation':''}</button>`;
+}
+// Opening a record from Approvals remembers the request, so the opportunity page can offer the decision and a way back.
+let AP_FROM=null, AP_KEEP=false;
+function apOpenFrom(reqId,oppId){AP_FROM=reqId||null;AP_KEEP=true;openOpp(oppId);AP_KEEP=false;}
+function apGoOpp(oppId,reqId){apOpenFrom(reqId,oppId);}
+function apGoUnit(id){openUnit(id);}
+function apGoDev(id){openDev(id);}
+function apGoSource(reqId){
+  const r=APPROVALS.find(q=>q.id===reqId); if(!r) return;
+  const target=r.opp||r.newOpp||r.lostOpp;
+  apOpenFrom(reqId,target);
+  if(r.via==='WhatsApp'){oppConvF='wa';oppSetTab('conv');document.querySelector('#opp-root .fi')?.scrollIntoView({block:'center'});}
+}
+function apBackToApprovals(){const id=AP_FROM;AP_FROM=null;apTab='open';apType='all';apSel=APPROVALS.some(r=>r.id===id&&!r.decided)?id:null;go('approvals');apRender();}
 function apOpen(){return APPROVALS.filter(r=>!r.decided);}
 function apAge(m){return m>=60?`${Math.floor(m/60)}h ${m%60}m`:`${m}m`;}
 function apLine(r){if(AP_LEAD_TYPES.has(r.type)||r.type==='commission'||r.type==='deal'||r.type==='offer')return {pos:1,n:1};const same=apOpen().filter(q=>q.unit===r.unit&&!AP_LEAD_TYPES.has(q.type)&&q.type!=='offer');return {pos:same.indexOf(r)+1,n:same.length};}
@@ -35,7 +79,7 @@ function apTerms(r){
   if(r.type==='deal') return typeof dcApTerms==='function'?dcApTerms(r):'Deal from POS';
   if(r.type==='returning') return `${r.lost} · back on ${r.dev}`;
   if(r.type==='takeover') return `Take over from ${r.orig} · quiet ${r.lastAct.split('· ').pop().replace(' ago','')}`;
-  if(r.type==='hold') return `Hold until ${r.until.split(',')[0]} · ${r.days} days`;
+  if(r.type==='hold') return `Hold until ${r.until.split(',')[0]} · ${r.days} days${r.offer&&u&&r.offer!==u.price?` · €${Math.round(r.offer/1000)}k offer`:''}`;
   if(r.type==='reservation') return `${fmtEur(r.deposit)} deposit · promise of sale by ${r.posBy}`;
   if(r.type==='offer') return `€${Math.round(r.offer/1000)}k offer on €${Math.round((r.ask||(u?u.price:r.offer))/1000)}k asking`;
   return `€${Math.round(r.offer/1000)}k offer on €${Math.round((u?u.price:r.offer)/1000)}k list`;
@@ -84,7 +128,7 @@ function apCard(r,i){
     :r.type==='deal'?'<span class="apq-chip warn">Unit not reserved</span>'
     :r.type==='offer'?`<span class="apq-chip warn">${apBelowPct(r)}% below asking</span>`
     :apUnitLine(r)&&apHeldBy(r)?`<span class="apq-chip warn">Unit held · ${typeof uhPlace==='function'&&uhPlace(r)?uhOrd(uhPlace(r))+' in line':'waiting'}</span>`
-    :line.n<2?'<span class="apq-chip">Only one on unit</span>':line.pos===1?`<span class="apq-chip">1st of ${line.n} on unit</span>`:`<span class="apq-chip warn">${line.pos===2?'2nd':line.pos+'th'} · waiting</span>`;
+    :line.pos>1?'<span class="apq-chip warn">Waiting in line</span>':'';
   return `<div class="apq-card ${r.id===apSel?'on':''}" role="listitem" tabindex="0" onclick="apPick('${r.id}')" onkeydown="if(event.key==='Enter')apPick('${r.id}')">
     <div class="apq-card-top"><span class="apq-n">${i+1}</span><span class="apq-tag ${t.tone}">${t.l}</span><span class="apq-id">${r.id}</span>
       <span class="apq-age ${!r.decided&&r.age>120?'bad':''}">${r.decided?r.decidedAt:(r.age>120?'Overdue · ':'')+apAge(r.age)}</span></div>
@@ -116,32 +160,40 @@ function apDetail(r){
       <div class="apq-ctx-s" style="margin-top:8px">${u.beds} bed available in ${u.dev}</div><div class="apq-ctx-v">${bedAvail} → <b>${bedAvail-1}</b></div>`:''}`;
   return `<div class="dcard apq-d">
     <div class="apq-d-head">
-      <div><div class="apq-d-meta"><span class="apq-tag ${t.tone}">${t.l}</span>${r.id} · Filed ${r.filed} by ${xesc(r.rep)} via ${r.via}</div>
+      <div><div class="apq-d-meta"><span class="apq-tag ${t.tone}">${t.l}</span>${r.id} · Filed ${r.filed} by ${xesc(r.rep)} ${apSourceHtml(r)}</div>
         <h2 class="apq-d-title">${xesc(title)}</h2>
-        <div class="apq-d-sub">${r.decided?apDecisionLine(r):r.type==='offer'?`${apBelowPct(r)}% below asking, over the limit`:apUnitLine(r)&&apHeldBy(r)&&typeof uhPlace==='function'&&uhPlace(r)?`${uhOrd(uhPlace(r))} in line on ${r.unit} · ${xesc(apHeldBy(r).buyer)} holds it · first come, first served`:line.n>1?`${line.pos===1?'1st':line.pos===2?'2nd':line.pos+'th'} of ${line.n} requests on ${r.unit} · first come, first served`:'Only request on this unit'}</div></div>
+        <div class="apq-d-chips">${apChipsHtml(r)}</div>
+        ${r.decided?`<div class="apq-d-sub">${apDecisionLine(r)}</div>`:r.type==='offer'?`<div class="apq-d-sub">${apBelowPct(r)}% below asking, over the limit</div>`:''}</div>
       ${r.decided?`<div class="apq-d-acts"><button class="btn-ghost" onclick="apEditDecision('${r.id}')" ${apCanDecide()?'':'disabled'}>Edit decision</button></div>`:`<div class="apq-d-acts"><button class="btn-ghost" onclick="apRejectOpen('${r.id}')" ${apCanDecide()?'':'disabled'}>Reject</button><button class="btn-primary" onclick="apApprove('${r.id}')" ${apCanDecide()&&!blockedBy?'':'disabled'} ${blockedBy?`title="Waiting for ${heldBy?heldBy.id:others[0].id} on this unit"`:''}>Approve</button></div>`}
     </div>
     ${blockedBy?`<div class="apq-wait">${heldBy?`Can’t be approved while ${r.unit} is held for ${xesc(heldBy.buyer)} (${heldBy.id}).`:`Can’t be approved while ${others[0].id} is first in line on ${r.unit}.`} It moves up if that hold is released or expires.</div>`:''}
     <div class="apq-sec"><h3>Terms</h3><div class="apq-kv">
-      <div><div class="k">Unit</div><div class="v">${r.unit}${u?` · ${u.beds} bed ${u.type} · ${u.dev}`:''}</div></div>
-      <div><div class="k">Buyer</div><div class="v">${r.opp?`<a onclick="openOpp('${r.opp}')">${xesc(r.buyer)} · ${r.opp}</a>`:xesc(r.buyer)}</div></div>
-      ${r.type==='hold'?`<div><div class="k">Hold until</div><div class="v">${r.until} · ${r.days} days</div></div>`:''}
+      <div><div class="k">Unit</div><div class="v apq-v-chips">${apUnitChip(r.unit)||xesc(r.unit)}${u?apDevChip(u.dev):''}${u?`<span class="apq-v-mu">${u.beds} bed ${xesc(u.type)}</span>`:''}</div></div>
+      <div><div class="k">Opportunity</div><div class="v apq-v-chips">${apOppChip(r)||xesc(r.buyer)}</div></div>
+      ${r.type==='hold'?`<div><div class="k">Hold for</div><div class="v">${r.days} days · until ${r.until}</div></div>`:''}
       ${r.type==='reservation'?`<div><div class="k">Deposit</div><div class="v">${fmtEur(r.deposit)} · promise of sale by ${r.posBy}</div></div>`:''}
       ${apPriceLike(r)?`<div><div class="k">Offer</div><div class="v">${fmtEur(r.offer)}</div></div>`:''}
       ${r.type==='offer'?`<div><div class="k">Deposit</div><div class="v">${r.deposit?fmtEur(r.deposit):'Not set'}${r.plan?` with a ${xesc(r.plan)} plan`:''}</div></div>
       <div><div class="k">Offer expires</div><div class="v">${r.expiry?xesc(r.expiry):'No expiry set'}</div></div>
       ${r.conditions?`<div><div class="k">Conditions</div><div class="v">${xesc(r.conditions)}</div></div>`:''}`:''}
-      <div><div class="k">Price</div><div class="v">${r.type==='offer'?fmtEur(r.ask||(u?u.price:0))+' asking':u?'€'+Math.round(u.price/1000)+'k list':'—'}</div></div>
+      ${r.type==='hold'?`<div><div class="k">List price</div><div class="v">${u?fmtEur(u.price):'—'}</div></div>
+      <div><div class="k">Offer price</div><div class="v">${apOfferHtml(r,u)}</div></div>`
+      :`<div><div class="k">Price</div><div class="v">${r.type==='offer'?fmtEur(r.ask||(u?u.price:0))+' asking':u?'€'+Math.round(u.price/1000)+'k list':'—'}</div></div>`}
     </div>
     ${r.note?`<div class="apq-kv-note"><div class="k">${r.via==='WhatsApp'?'Original message':'Note from '+xesc(r.rep.split(' ')[0])}</div><div class="v">${xesc(r.note)}</div></div>`:''}</div>
     <div class="apq-sec"><div class="row-between"><h3>Context</h3><span class="apq-src">From records · updated live</span></div>
       <div class="apq-ctx">
-        <div class="apq-ctx-c"><div class="apq-ctx-h">Other demand on ${r.unit}</div>${others.length?others.map(q=>`<div class="apq-ctx-v">${q.id} · ${AP_TYPES[q.type].l} for ${xesc(q.buyer)}</div><div class="apq-ctx-s">${xesc(q.rep)} · ${apLine(q).pos===1?'1st':apLine(q).pos===2?'2nd':apLine(q).pos+'th'} in line</div>`).join(''):'<div class="apq-ctx-s">No other requests on this unit.</div>'}</div>
+        <div class="apq-ctx-c"><div class="apq-ctx-h">Other demand on ${r.unit}</div>${others.length?others.map(q=>`<div class="apq-ctx-row" role="button" tabindex="0" data-ap-other="${q.id}" onclick="apPick('${q.id}')" onkeydown="if(event.key==='Enter')apPick('${q.id}')" title="Open ${q.id}"><div class="apq-ctx-v">${q.id} · ${AP_TYPES[q.type].l} for ${xesc(q.buyer)}</div><div class="apq-ctx-s">${xesc(q.rep)}${q.type==='hold'&&q.offer?` · ${fmtEur(q.offer)} offer`:''}</div>${q.opp?`<div class="apq-v-chips">${apOppChip(q)}</div>`:''}</div>`).join(''):'<div class="apq-ctx-s">No other requests on this unit.</div>'}</div>
         <div class="apq-ctx-c"><div class="apq-ctx-h">Hold clock</div>${r.clock?`<div class="apq-ctx-v">${r.clock}</div><div class="apq-ctx-s">Approving turns it into a reservation and stops the clock.</div>`:`<div class="apq-ctx-v">No hold on this unit</div>${r.type==='hold'?`<div class="apq-ctx-s">If approved: held until ${r.until} (${r.days} days).</div>`:''}`}</div>
         <div class="apq-ctx-c"><div class="apq-ctx-h">Inventory effect · ${r.decided==='rejected'?'Not applied':r.decided?'Applied':'If approved'}</div>${effect}</div>
       </div>
     </div>
   </div>`;
+}
+function apOfferHtml(r,u){
+  const offer=r.offer||(u?u.price:0); if(!offer) return '—';
+  const diff=u?u.price-offer:0;
+  return `${fmtEur(offer)}${diff>0?` <span class="apq-v-mu warn">${fmtEur(diff)} below list</span>`:diff<0?` <span class="apq-v-mu">${fmtEur(-diff)} above list</span>`:' <span class="apq-v-mu">same as list</span>'}`;
 }
 function STATUS_LABEL_AP(s){return {available:'Available',hold:'On hold',reserved:'Reserved',sold:'Sold'}[s]||s;}
 function apDecisionLine(r){if(AP_LEAD_TYPES.has(r.type)&&r.decided==='approved')return `Assigned to ${r.assignedTo} by ${r.by}${r.newOpp?' · '+r.newOpp:''}`;return r.decided==='rejected'?`Rejected by ${r.by} · ${r.reason}`:r.decided==='auto'?'Auto approved by a setting':`Approved by ${r.by} · ${r.decidedAt}`;}
@@ -447,12 +499,12 @@ function apLeadDetail(r){
   const sub=r.type==='returning'?`Was ${r.orig}’s lead · ${r.lost}. Decide who owns the new opportunity. No decision in 2 hours and it goes to ${r.orig}.`:`Owned by ${r.orig} · last activity ${r.lastAct.split('· ').pop()}. Protection has lapsed, so a manager can move it.`;
   const choices=r.type==='returning'?apReps():[r.orig,r.rep];
   return `<div class="dcard apq-d">
-    <div class="apq-d-head"><div><div class="apq-d-meta"><span class="apq-tag lead">${AP_TYPES[r.type].l}</span>${r.id} · Filed ${r.filed} via ${xesc(r.via)}</div>
+    <div class="apq-d-head"><div><div class="apq-d-meta"><span class="apq-tag lead">${AP_TYPES[r.type].l}</span>${r.id} · Filed ${r.filed} ${apSourceHtml(r)}</div>
       <h2 class="apq-d-title">${xesc(title)}</h2><div class="apq-d-sub">${r.decided?apDecisionLine(r):xesc(sub)}</div></div>
       ${r.decided?`<div class="apq-d-acts"><button class="btn-ghost" onclick="apEditDecision('${r.id}')" ${apCanDecide()?'':'disabled'}>Edit decision</button></div>`:`<div class="apq-d-acts"><button class="btn-primary" onclick="apApprove('${r.id}')" ${apCanDecide()?'':'disabled'}>${r.type==='takeover'?(pick===r.orig?`Keep with ${xesc(r.orig)}`:`Move to ${xesc(pick)}`):`Assign to ${xesc(pick)}`}</button></div>`}
     </div>
     <div class="apq-sec"><h3>${r.type==='returning'?'What came in':'Request'}</h3><div class="apq-kv">
-      <div><div class="k">Buyer</div><div class="v">${opp?`<a onclick="openOpp('${opp.id}')">${xesc(r.buyer)} · ${opp.id}</a>`:xesc(r.buyer)}</div></div>
+      <div><div class="k">${opp?'Opportunity':'Buyer'}</div><div class="v apq-v-chips">${opp?apOppChip(r,opp.id):xesc(r.buyer)}</div></div>
       <div><div class="k">${r.type==='returning'?'Previous opportunity':'Current owner'}</div><div class="v">${r.type==='returning'?`${r.lostOpp} · ${xesc(r.orig)}`:xesc(r.orig)}</div></div>
       <div><div class="k">Last activity</div><div class="v">${xesc(r.lastAct)}</div></div>
       ${r.type==='returning'?`<div><div class="k">Development</div><div class="v">${xesc(r.dev)}</div></div>`:`<div><div class="k">Requested by</div><div class="v">${xesc(r.rep)}</div></div>`}
@@ -463,3 +515,35 @@ function apLeadDetail(r){
       <div class="apq-ctx-s" style="margin-top:8px">${r.type==='returning'?(pick===r.orig?`${xesc(r.orig)} is notified. The new opportunity links to ${r.lostOpp}.`:`${xesc(pick)} is notified and ${xesc(r.orig)} gets a note. The new opportunity still links to ${r.lostOpp}.`):(pick===r.orig?`${xesc(r.rep)} is told the request was declined.`:`${xesc(r.orig)}’s opportunity closes as Taken over and links to ${xesc(r.rep)}’s. ${xesc(r.orig)} is told.`)}</div></div>`}
   </div>`;
 }
+
+// ---------- Opportunity page: decide a waiting hold without going back to Approvals ----------
+// A manager on an opportunity with a hold waiting sees a floating bar: the unit, how long, list and offer price,
+// the line on the unit and "Approve hold for <buyer>". It also shows "Back to Approvals" when they came from there.
+function apOppHolds(o){return APPROVALS.filter(r=>!r.decided&&r.type==='hold'&&r.opp===o.id);}
+function apOppBarHtml(o){
+  if(!o||!apCanDecide()) return '';
+  const r=apOppHolds(o)[0]; if(!r) return '';
+  const u=apUnit(r.unit), first=(r.buyer||o.lead).split(' ')[0];
+  const held=apHeldBy(r), ahead=apOpen().filter(q=>q.unit===r.unit&&q.id!==r.id&&apUnitLine(q)&&APPROVALS.indexOf(q)<APPROVALS.indexOf(r));
+  const blocked=!!held||ahead.length>0, inLine=(typeof uhLine==='function'?uhLine(r.unit).length:0)+(held?1:0);
+  const why=held?`Held for ${xesc(held.buyer)} until ${xesc(String(held.until||'').split(',')[0])}`:ahead.length?`${xesc(ahead[0].buyer)} is first in line`:'';
+  return `<div class="apq-oppbar" role="region" aria-label="Hold waiting for approval" data-ap-bar="${r.id}">
+    <div class="apq-oppbar-main">
+      <div class="apq-oppbar-t"><span class="apq-tag hold">Hold</span><b>${xesc(r.unit)}${u?` · ${xesc(u.dev)}`:''}</b><span class="apq-oppbar-mu">${r.id} · ${r.days} days · until ${xesc(String(r.until||'').split(',')[0])}</span></div>
+      <div class="apq-oppbar-p"><span>List <b>${u?fmtEur(u.price):'—'}</b></span><span>Offer <b>${fmtEur(r.offer||(u?u.price:0))}</b></span>${why?`<span class="apq-oppbar-why">${why}</span>`:''}</div>
+    </div>
+    <div class="apq-oppbar-acts">
+      ${AP_FROM?`<button type="button" class="btn-ghost" onclick="apBackToApprovals()">‹ Back to Approvals</button>`:''}
+      <button type="button" class="btn-ghost" onclick="openUnPeek('${apJs(r.unit)}')">View the line${inLine>1?` · ${inLine}`:''}</button>
+      <button type="button" class="btn-primary" onclick="apApproveFromOpp('${r.id}')" ${blocked?`disabled title="${why}. It can be approved when it’s ${xesc(first)}’s turn."`:''}>Approve hold for ${xesc(first)}</button>
+    </div>
+  </div>`;
+}
+function apApproveFromOpp(id){
+  const r=APPROVALS.find(q=>q.id===id); if(!r) return;
+  apApprove(id);
+  if(r.decided&&typeof renderOpp==='function'&&document.getElementById('p-opp')?.classList.contains('on')) renderOpp();
+}
+// The bar belongs to the opportunity page only. Leaving it forgets where the user came from.
+if(typeof go==='function'){const apGo=go;go=function(page,...a){if(page!=='opp')AP_FROM=null;return apGo.call(this,page,...a);};}
+if(typeof openOpp==='function'){const apOpenOpp=openOpp;openOpp=function(...a){if(!AP_KEEP)AP_FROM=null;return apOpenOpp.apply(this,a);};}

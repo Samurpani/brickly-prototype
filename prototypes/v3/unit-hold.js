@@ -3,8 +3,8 @@
 // Actions menu or Linked units. Every hold waits in Approvals; approval puts the unit on hold everywhere,
 // rejection leaves it Available. Releasing is a reversal: only a sales manager can do it, with a reason,
 // and the unit is then offered to the next request in line.
-const UH_DAYS=14;
-let UH=null; // open dialog: {mode:'unit'|'link'|'join'|'opp', unitId, oppId, pick, q}
+const UH_DAYS=14; // the longest a hold can be
+let UH=null; // open dialog: {mode:'unit'|'link'|'join'|'opp', unitId, oppId, pick, q, step:1|2, days, offer, note}
 const UH_PEEK={}; // per-unit preview panels: {refused} | {release} | {reject}
 let uhReorder=false;
 
@@ -63,12 +63,18 @@ function uhRefresh(unitId){
 }
 
 // ---------- Dialog: choose the opportunity (or unit) the hold is for ----------
+// Step 1 picks who or what the hold is for. Step 2 is the hold itself: the user types how many days (1–14) and
+// checks the offer price (the unit's price unless the buyer offered something else). Nothing is requested
+// until they press Request hold on step 2. Adding a unit to an opportunity (mode 'link') has no step 2.
 function uhOpen(mode,opts={}){
-  UH={mode,unitId:opts.unitId||null,oppId:opts.oppId||null,pick:null,q:''};
+  UH={mode,unitId:opts.unitId||null,oppId:opts.oppId||null,pick:null,q:'',step:1,days:'',offer:null,note:''};
   if(mode==='opp'){
     const o=OPPS.find(x=>x.id===UH.oppId); if(!o) return;
     const ok=uhOppLinked(o).filter(r=>r.ok);
-    UH.pick=opts.pick&&uhUnitSelectable(o,opts.pick)?opts.pick:ok[0]?.id||null;
+    const asked=opts.pick&&uhUnitSelectable(o,opts.pick);
+    UH.pick=asked?opts.pick:ok[0]?.id||null;
+    // "Put on hold" on one unit goes straight to the hold details for that unit.
+    if(asked) UH.step=2;
   }
   let el=document.getElementById('uh-modal');
   if(!el){
@@ -78,7 +84,8 @@ function uhOpen(mode,opts={}){
     document.body.appendChild(el);
   }
   uhRender();
-  el.querySelector('.uhx-search input')?.focus();
+  if(UH.step===2) document.getElementById('uh-days')?.focus();
+  else el.querySelector('.uhx-search input')?.focus();
 }
 function uhClose(){document.getElementById('uh-modal')?.remove();UH=null;}
 // Opportunity unit pickers (Add unit, Find another unit, the hold dialog): Available and On hold can be picked
@@ -140,6 +147,7 @@ function uhUnitLine(u){return `${u.type} \u00b7 ${unBedsLabel(u)} \u00b7 ${u.sqm
 function uhSwatch(){return '<span class="uhx-sw" aria-hidden="true"></span>';}
 function uhRender(){
   const el=document.getElementById('uh-modal'); if(!el||!UH) return;
+  if(UH.step===2){el.innerHTML=uhDetailsHtml();uhDetailsSync();return;}
   const m=UH.mode, u=UH.unitId?UN(UH.unitId):null, o=UH.oppId?OPPS.find(x=>x.id===UH.oppId):null;
   const title=m==='link'?`Add ${u.id} to an opportunity`:m==='join'?`Join the line for ${u.id}`:m==='opp'?`Put a unit on hold for ${xesc(o.lead)}`:`Put ${u.id} on hold`;
   const holder=u?uhHolder(u):null, ahead=u?uhLine(u.id).length+(holder?1:0):0;
@@ -147,15 +155,14 @@ function uhRender(){
     :m==='join'?`${u.id} is ${holder?`on hold for ${xesc(holder.buyer)}`:'waiting on a hold request'}. Your request joins the line in request order and is offered to the buyer when it\u2019s their turn.`
     :m==='opp'?`${o.id} \u00b7 ${xesc(o.stage)} \u00b7 Rep: ${xesc(o.rep)}. Pick one of the linked units, or another unit to link. A unit on hold for someone else joins the line.`
     :'A hold must be linked to an opportunity. Choose the buyer it\u2019s for.';
-  const cta=m==='link'?'Add to opportunity':m==='join'?'Join the line':'Request hold';
+  const cta=m==='link'?'Add to opportunity':'Next: hold details';
   el.innerHTML=`<div class="cr-modal-box uhx-box" role="dialog" aria-modal="true" aria-labelledby="uh-title">
-    <div class="uhx-head"><div><div class="uhx-title" id="uh-title">${title}</div><div class="uhx-sub">${sub}</div></div>
+    <div class="uhx-head"><div>${m==='link'?'':'<div class="uhx-step">Step 1 of 2 · '+(m==='opp'?'Choose the unit':'Choose the buyer')+'</div>'}<div class="uhx-title" id="uh-title">${title}</div><div class="uhx-sub">${sub}</div></div>
       <button type="button" class="uhx-x" aria-label="Close" onclick="uhClose()">\u00d7</button></div>
     ${u?`<div class="uhx-unit">${uhSwatch(u)}<b>${u.id}</b> \u00b7 ${xesc(u.dev)} \u2014 ${xesc(DEV(u.dev).loc)} \u00b7 ${xesc(u.type)}<span>${fmtK(u.price)}</span></div>`:''}
     <div id="uh-list">${m==='opp'?uhOppListHtml(o):uhSearchHtml('Search opportunities')+uhOppListHtml()}</div>
-    <div id="uh-sum">${m==='link'?'':uhSummaryHtml(u,o,ahead)}</div>
     <div class="uhx-foot"><button type="button" class="btn-ghost" onclick="uhClose()">Cancel</button>
-      <button type="button" class="btn-primary" id="uh-submit" ${UH.pick?'':'disabled'} onclick="uhSubmit()">${cta}</button></div>
+      <button type="button" class="btn-primary" id="uh-submit" ${UH.pick?'':'disabled'} onclick="${m==='link'?'uhSubmit()':'uhNext()'}">${cta}</button></div>
   </div>`;
 }
 function uhSearchHtml(placeholder){
@@ -178,21 +185,92 @@ function uhOppListHtml(o){
       <span class="uhx-av">${initials(x.lead)}</span><span class="uhx-row-t"><b>${xesc(x.lead)}</b><span>${x.id} \u00b7 ${xesc(x.stage)} \u00b7 ${xesc(x.rep)}</span></span>
       ${x.units.includes(UH.unitId)?'<span class="uhx-chip">Linked</span>':''}<span class="uhx-radio" aria-hidden="true"></span></button>`).join('')||'<div class="uhx-empty">No opportunities match.</div>'}</div>`;
 }
-function uhSummaryHtml(u,o,ahead){
-  let heldFor='Choose an opportunity';
-  if(UH.mode==='opp'&&UH.pick){const p=UN(UH.pick);heldFor=`${p.id} \u00b7 ${xesc(p.dev)}${o.units.includes(p.id)?'':' (will be linked)'}`;}
-  else if(UH.pick){const p=OPPS.find(x=>x.id===UH.pick);heldFor=`${xesc(p.lead)} \u00b7 ${p.id}${p.units.includes(u.id)?'':' (will be linked)'}`;}
-  const rows=[['Hold period',`${UH_DAYS} days \u00b7 until ${uhUntil()}`],['Held for',heldFor]];
-  if(UH.mode==='join') rows.push(['Place in line',`${uhOrd(ahead+1)}, behind ${ahead} ${ahead===1?'request':'requests'}`],['Approval','When it\u2019s this buyer\u2019s turn, the request goes to a sales manager.']);
-  else rows.push(['Approval','Sent to a sales manager. The unit stays Available until approved.']);
-  return `<div class="uhx-sum">${rows.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`;
+// The unit and opportunity the hold is for, once step 1 is done.
+function uhTarget(){
+  if(!UH||!UH.pick) return {u:null,o:null};
+  return UH.mode==='opp'?{u:UN(UH.pick),o:OPPS.find(x=>x.id===UH.oppId)}:{u:UN(UH.unitId),o:OPPS.find(x=>x.id===UH.pick)};
 }
+function uhNext(){
+  if(!UH||!UH.pick) return;
+  const {u}=uhTarget();
+  UH.step=2; if(UH.offer==null&&u) UH.offer=u.price;
+  uhRender(); document.getElementById('uh-days')?.focus();
+}
+function uhBack(){if(!UH) return;UH.step=1;uhRender();}
+function uhDaysOk(v){const n=Number(v);return String(v).trim()!==''&&Number.isInteger(n)&&n>=1&&n<=UH_DAYS;}
+function uhDetailsHtml(){
+  const {u,o}=uhTarget(); if(!u||!o) return '';
+  if(UH.offer==null) UH.offer=u.price;
+  const holder=uhHolder(u), ahead=uhLine(u.id).filter(r=>r.opp!==o.id).length+(holder?1:0);
+  const linked=o.units.includes(u.id);
+  return `<div class="cr-modal-box uhx-box uhx-box-2" role="dialog" aria-modal="true" aria-labelledby="uh-title">
+    <div class="uhx-head"><div><div class="uhx-step">Step 2 of 2 · Hold details</div><div class="uhx-title" id="uh-title">Put ${u.id} on hold for ${xesc(o.lead)}</div>
+      <div class="uhx-sub">Fill in how long to hold it and the price. A sales manager approves it before the unit goes on hold.</div></div>
+      <button type="button" class="uhx-x" aria-label="Close" onclick="uhClose()">\u00d7</button></div>
+    <div class="uhx-for">
+      <div><span>Unit</span><b>${uhSwatch(u)}${u.id} \u00b7 ${xesc(u.dev)}</b><em>${uhUnitLine(u)}${linked?'':' \u00b7 will be linked'}</em></div>
+      <div><span>Opportunity</span><b><span class="uhx-av sm">${initials(o.lead)}</span>${xesc(o.lead)}</b><em>${o.id} \u00b7 ${xesc(o.stage)} \u00b7 ${xesc(o.rep)}</em></div>
+    </div>
+    <div class="uhx-fields">
+      <div class="uhx-field">
+        <label for="uh-days">How many days? <i>Required</i></label>
+        <div class="uhx-days"><input id="uh-days" type="number" min="1" max="${UH_DAYS}" step="1" inputmode="numeric" placeholder="1 to ${UH_DAYS}" value="${xesc(UH.days)}" aria-describedby="uh-days-help" oninput="uhSetDays(this.value)"><span class="uhx-days-l">days</span>
+          <div class="uhx-quick" role="group" aria-label="Quick pick">${[3,7,14].map(n=>`<button type="button" class="uhx-q" onclick="uhSetDays(${n},true)">${n} days</button>`).join('')}</div></div>
+        <div class="uhx-help" id="uh-days-help"></div>
+      </div>
+      <div class="uhx-field">
+        <label for="uh-offer">Offer price</label>
+        <input id="uh-offer" aria-describedby="uh-offer-help" value="${UH.offer??''}" oninput="uhSetOffer(this.value)">
+        <div class="uhx-help" id="uh-offer-help"></div>
+      </div>
+      <div class="uhx-field">
+        <label for="uh-note">Note to the manager <i>Optional</i></label>
+        <textarea id="uh-note" rows="2" placeholder="For example: second viewing with his partner on Tuesday." oninput="UH.note=this.value">${xesc(UH.note)}</textarea>
+      </div>
+    </div>
+    <div class="uhx-sum">
+      ${ahead?`<div><span>Place in line</span><b>${uhOrd(ahead+1)}, behind ${ahead} ${ahead===1?'request':'requests'}</b></div>`:''}
+      <div><span>Approval</span><b>${ahead?'When it\u2019s this buyer\u2019s turn, the request goes to a sales manager.':'Sent to a sales manager. The unit stays Available until approved.'}</b></div>
+    </div>
+    <div class="uhx-foot"><button type="button" class="btn-ghost uhx-back" onclick="uhBack()">${UH.mode==='opp'?'\u2039 Change unit':'\u2039 Back'}</button><span class="uhx-sp"></span>
+      <button type="button" class="btn-ghost" onclick="uhClose()">Cancel</button>
+      <button type="button" class="btn-primary" id="uh-submit" disabled onclick="uhSubmit()">${ahead?'Join the line':'Request hold'}</button></div>
+  </div>`;
+}
+// Live checks on step 2: the until date, the price difference and the submit button.
+function uhDetailsSync(){
+  if(!UH||UH.step!==2) return;
+  const {u}=uhTarget(), raw=String(UH.days).trim(), ok=uhDaysOk(UH.days), n=Number(UH.days);
+  const help=document.getElementById('uh-days-help'), dIn=document.getElementById('uh-days');
+  if(help){
+    help.textContent=ok?`Held until ${uhUntil(n)}, 18:00 once approved.`:raw===''?`Type the number of days. Up to ${UH_DAYS}.`:`Enter a whole number from 1 to ${UH_DAYS}. ${UH_DAYS} days is the most.`;
+    help.classList.toggle('bad',raw!==''&&!ok);
+  }
+  dIn?.classList.toggle('bad',raw!==''&&!ok);
+  document.querySelectorAll('#uh-modal .uhx-q').forEach(b=>b.classList.toggle('on',ok&&b.textContent===`${n} days`));
+  const offer=Number(UH.offer)||0, oh=document.getElementById('uh-offer-help');
+  if(oh&&u){
+    const diff=u.price-offer;
+    oh.innerHTML=!offer?'Add the price the buyer offered.':diff===0?`Same as the list price (${fmtEur(u.price)}). Change it if the buyer offered a different price.`
+      :`${fmtEur(Math.abs(diff))} ${diff>0?'below':'above'} the list price of ${fmtEur(u.price)}. <button type="button" class="uhx-link" onclick="uhResetOffer()">Use the list price</button>`;
+    oh.classList.toggle('warn',!!offer&&diff>0);
+  }
+  const sub=document.getElementById('uh-submit'); if(sub) sub.disabled=!(ok&&offer>0);
+}
+function uhSetDays(v,fromQuick){
+  if(!UH) return; UH.days=String(v);
+  if(fromQuick){const el=document.getElementById('uh-days');if(el) el.value=v;}
+  uhDetailsSync();
+}
+function uhSetOffer(v){if(!UH) return;UH.offer=Number(String(v).replace(/[^\d]/g,''))||0;uhDetailsSync();}
+function uhResetOffer(){const {u}=uhTarget();if(!u) return;UH.offer=u.price;const el=document.getElementById('uh-offer');if(el) el.value=u.price;uhDetailsSync();}
 function uhSetQ(v){
   UH.q=v;
   if(UH.mode==='opp'){const o=OPPS.find(x=>x.id===UH.oppId);document.getElementById('uh-others').innerHTML=uhOtherRowsHtml(o);return;}
   document.querySelector('#uh-list .uhx-list').outerHTML=uhOppListHtml();
 }
 function uhPick(id){
+  if(UH.pick!==id) UH.offer=null;
   UH.pick=id;
   const q=UH.q;uhRender();
   const input=document.querySelector(UH.mode==='opp'?'#uh-others':'#uh-list .uhx-search input');
@@ -201,11 +279,12 @@ function uhPick(id){
 function uhSubmit(){
   if(!UH||!UH.pick) return;
   const {mode,pick}=UH;
-  if(mode==='opp'){const o=OPPS.find(x=>x.id===UH.oppId);uhClose();uhFile(o,pick);return;}
-  const o=OPPS.find(x=>x.id===pick), unitId=UH.unitId;
+  if(mode==='link'){const o=OPPS.find(x=>x.id===pick), unitId=UH.unitId;uhClose();uhLink(o,unitId);return;}
+  if(UH.step!==2||!uhDaysOk(UH.days)||!(Number(UH.offer)>0)) return;
+  const terms={days:Number(UH.days),offer:Number(UH.offer),note:String(UH.note||'').trim()};
+  const {u,o}=uhTarget();
   uhClose();
-  if(mode==='link') uhLink(o,unitId);
-  else uhFile(o,unitId,mode==='join');
+  uhFile(o,u.id,mode==='join',terms);
 }
 
 // ---------- Actions ----------
@@ -222,12 +301,14 @@ function uhLink(o,unitId){
   uhRefresh(unitId);
   showToast(`${u.id} added to ${o.lead}\u2019s shortlist \u00b7 its status hasn\u2019t changed`);
 }
-function uhFile(o,unitId,join=false){
+// terms: {days (1–14), offer (€), note}. Without terms (older callers) the hold is the longest allowed at the list price.
+function uhFile(o,unitId,join=false,terms={}){
   const u=UN(unitId), me=uhMe(); if(!o||!u) return;
   const ahead=uhLine(unitId).length+(uhHolder(u)?1:0);
   const linked=!uhLinkUnit(o,u);
   const r=apFile(o,unitId,'hold');
-  if(!r.requestedBy) Object.assign(r,{days:UH_DAYS,until:`${uhUntil()}, 18:00`,requestedBy:me,filedAt:uhStamp()});
+  const days=Math.min(UH_DAYS,Math.max(1,Math.round(terms.days||UH_DAYS)));
+  if(!r.requestedBy) Object.assign(r,{days,until:`${uhUntil(days)}, 18:00`,offer:terms.offer||u.price,ask:u.price,note:terms.note||r.note||'',requestedBy:me,filedAt:uhStamp()});
   const x=getExt(o);
   if(!x.hold||x.hold.state!=='held') x.hold={unit:unitId,state:'requested'};
   x.blocker=`Hold on ${unitId} \u2014 ${r.id} waiting in Approvals`;
@@ -238,7 +319,7 @@ function uhFile(o,unitId,join=false){
   uhRefresh(unitId);
   showToast(ahead
     ?`Joined the line \u00b7 ${o.lead} is ${uhOrd(ahead+1)} for ${unitId}. ${uhFirst(o.rep)} is notified when it\u2019s their turn.`
-    :`Hold requested \u00b7 Sent to Approvals. ${unitId} stays Available until a sales manager approves the hold for ${o.lead}.`);
+    :`Hold requested for ${r.days} days at ${fmtEur(r.offer)} \u00b7 Sent to Approvals. ${unitId} stays Available until a sales manager approves the hold for ${o.lead}.`);
 }
 function uhHoldFromPeek(unitId){uhOpen('unit',{unitId});}
 function uhLinkFromPeek(unitId){uhOpen('link',{unitId});}
