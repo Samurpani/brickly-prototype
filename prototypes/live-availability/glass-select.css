@@ -1,0 +1,36 @@
+/* Glass select (glass-select.js). Uses the Glass V2 tokens from present-v3.css. */
+.gs{position:relative;display:inline-block;font-family:Inter,'Hanken Grotesk',system-ui,sans-serif;font-size:13px;letter-spacing:-.15px}
+.gs-trigger{width:100%;min-width:200px;height:48px;display:flex;align-items:center;gap:10px;padding:0 12px 0 14px;border-radius:10px;text-align:left;
+  background:var(--base);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--primary);transition:background .15s}
+.gs-trigger:hover{background:rgba(35,37,35,.92)}
+.gs-trigger .gs-l{flex:1;min-width:0;display:flex;flex-direction:column;line-height:16px}
+.gs-trigger small{font-size:11px;color:var(--secondary)}
+.gs-trigger b{font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gs-trigger>.pv-i:last-child{color:var(--secondary)}
+.gs-pop{position:absolute;z-index:45;top:calc(100% + 6px);left:0;min-width:100%;max-height:320px;overflow:auto;scrollbar-width:thin;padding:6px;border-radius:12px;
+  display:flex;flex-direction:column;gap:2px;background:var(--base);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:var(--primary);
+  transform-origin:top center;animation:gs-in .32s cubic-bezier(.16,1,.3,1) both}
+.gs.up .gs-pop{top:auto;bottom:calc(100% + 6px);transform-origin:bottom center}
+.gs-opt{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 10px;border-radius:8px;text-align:left;color:var(--primary);white-space:nowrap}
+.gs-opt:hover,.gs-opt:focus-visible{background:var(--hover)}
+.gs-opt.on{background:var(--selected)}
+.gs-opt .t{flex:1;min-width:0}
+.gs-opt small{display:block;color:var(--secondary);font-size:11px;line-height:14px}
+.gs-opt .pv-check .pv-i{font-size:16px}
+.gs-inline{display:block}
+.gs-inline .gs-trigger{height:40px;background:var(--container);backdrop-filter:none;-webkit-backdrop-filter:none}
+.gs-inline .gs-trigger:hover{background:var(--hover)}
+.gs-inline .gs-pop{position:static;margin-top:4px;max-height:220px;background:var(--container);backdrop-filter:none;-webkit-backdrop-filter:none}
+.gs-light .gs-trigger{height:40px;min-width:180px;background:#fff;color:#1C1C1C;border:1px solid rgba(0,0,0,.1);backdrop-filter:none;-webkit-backdrop-filter:none}
+.gs-light .gs-trigger:hover{background:#FAF8F4}
+.gs-light .gs-trigger small{color:#8A867F}
+.gs-light .gs-trigger>.pv-i{color:#8A867F}
+.gs-light .gs-trigger .gs-l{flex-direction:row;align-items:center;gap:6px}
+.gs-light .gs-pop{right:0;left:auto;background:#fff;color:#1C1C1C;border:1px solid rgba(0,0,0,.08);box-shadow:0 12px 32px rgba(0,0,0,.12);backdrop-filter:none;-webkit-backdrop-filter:none}
+.gs-light .gs-opt{color:#1C1C1C}
+.gs-light .gs-opt:hover,.gs-light .gs-opt:focus-visible{background:#F4F1EB}
+.gs-light .gs-opt.on{background:#ECE7DE}
+@keyframes gs-in{from{opacity:0;scale:.96;translate:0 -6px;filter:blur(6px)}}
+.gs.up .gs-pop{animation-name:gs-in-up}
+@keyframes gs-in-up{from{opacity:0;scale:.96;translate:0 6px;filter:blur(6px)}}
+@media (prefers-reduced-motion:reduce){.gs-pop{animation:none}}

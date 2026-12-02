@@ -4,6 +4,7 @@ This repo now includes the packaged Bricly planning material so product context 
 
 ## Suggested starting points
 
+- [Live availability preview](../prototypes/live-availability/index.html) — standalone buyer price list built from Present Mode components; [developer handoff](handoff/live-availability/index.html) (flow chart, screenshots, ASD-STE100); [README and limits](../prototypes/live-availability/README.md)
 - [Present Mode full flow](present-mode-full-flow.md) — standalone product, designer and developer handoff; current journey, interactions, asset requirements, production boundaries and acceptance criteria
 - [Present Mode v2 implementation and QA](present-mode-v2.md) — technical companion and recorded prototype coverage
 - [Present Mode v3](present-mode-v3.md) — v3 entry points, flow, unit renders and level plans

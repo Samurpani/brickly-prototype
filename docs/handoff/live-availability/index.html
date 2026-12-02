@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Live availability · Developer handoff</title>
+<style>
+  :root { --ink:#1d1f1a; --mu:#5f6357; --line:#e3e1d8; --bg:#faf9f5; --card:#fff; --pri:#5A1A33; --pri-c:#f3e7eb; --warn:#fbeed5; --warn-ink:#6b4a0c; --ok:#eef1e2; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
+  header.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 28px; background: rgba(250,249,245,.94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+  header.top b { font-size: 15px; }
+  header.top a.btn { padding: 7px 14px; border-radius: 8px; background: var(--pri); color: #fff; text-decoration: none; font-size: 13px; font-weight: 600; }
+  .wrap { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 40px; max-width: 1280px; margin: 0 auto; padding: 32px 28px 80px; }
+  nav.toc { position: sticky; top: 72px; align-self: start; font-size: 13px; max-height: calc(100vh - 90px); overflow: auto; }
+  nav.toc a { display: block; padding: 4px 0; color: var(--mu); text-decoration: none; }
+  nav.toc a:hover { color: var(--pri); }
+  main { min-width: 0; }
+  h1 { margin: 0 0 6px; font-size: 30px; line-height: 1.2; }
+  h2 { margin: 56px 0 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 22px; scroll-margin-top: 70px; }
+  h3 { margin: 32px 0 8px; font-size: 17px; }
+  p { margin: 0 0 10px; max-width: 780px; }
+  .meta { color: var(--mu); font-size: 13px; }
+  .links { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 8px; }
+  .links a { padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 600; }
+  .links a.pri { background: var(--pri); border-color: var(--pri); color: #fff; }
+  table { width: 100%; margin: 10px 0 16px; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 13.5px; }
+  th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: #f3f2ec; font-weight: 600; font-size: 12.5px; }
+  tr:last-child td { border-bottom: 0; }
+  code { padding: 1px 5px; border-radius: 4px; background: #efeee7; font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  ol.proc { margin: 8px 0 16px; padding-left: 0; list-style: none; counter-reset: s; }
+  ol.proc > li { position: relative; margin: 0 0 10px; padding-left: 36px; counter-increment: s; max-width: 780px; }
+  ol.proc > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--pri); color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  ol.proc > li .res { display: block; color: var(--mu); font-size: 13.5px; }
+  ul { max-width: 780px; padding-left: 20px; }
+  .note, .caution, .warning { margin: 12px 0 16px; padding: 10px 14px; border-radius: 8px; max-width: 780px; font-size: 14px; }
+  .note { background: var(--ok); }
+  .caution { background: var(--warn); color: var(--warn-ink); }
+  .warning { background: #fbe1dc; color: #7a1f12; }
+  .note b, .caution b, .warning b { display: block; font-size: 12px; letter-spacing: .06em; }
+  figure { margin: 14px 0 24px; }
+  figure img { display: block; max-width: 100%; border: 1px solid var(--line); border-radius: 10px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  figcaption { margin-top: 6px; color: var(--mu); font-size: 12.5px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; align-items: start; }
+  .grid2 figure, .grid4 figure { margin: 0; }
+  .grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; align-items: start; }
+  .flowbox { margin: 12px 0 20px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; }
+  .flowchart { display: block; width: 100%; min-width: 720px; height: auto; font-family: inherit; }
+  .flowchart rect { stroke-width: 1.2; }
+  .flowchart .start { fill: var(--pri); stroke: var(--pri); }
+  .flowchart .start + .t { fill: #fff; }
+  .flowchart .step { fill: #fff; stroke: #c9c6ba; }
+  .flowchart .note { fill: #f3f2ec; stroke: #dcd9cf; }
+  .flowchart .crm { fill: var(--pri-c); stroke: #d8b7c3; }
+  .flowchart .dec { fill: #fbeed5; stroke: #e2c58f; stroke-width: 1.2; }
+  .flowchart .t { font-size: 12px; fill: #4a4d44; text-anchor: middle; }
+  .flowchart .t.b { font-size: 13.5px; font-weight: 600; fill: var(--ink); }
+  .flowchart .start + .t.b { fill: #fff; }
+  .flowchart .lbl { font-size: 11.5px; fill: var(--mu); text-anchor: middle; font-weight: 600; }
+  .flowchart .ln { fill: none; stroke: #8a8d80; stroke-width: 1.4; }
+  .flowchart .ln.dash { stroke-dasharray: 5 4; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--mu); margin-top: 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 14px; height: 10px; border-radius: 3px; border: 1px solid #c9c6ba; }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } nav.toc { position: static; max-height: none; } }
+</style>
+</head>
+<body>
+<header class="top"><b>Live availability · Developer handoff</b><a class="btn" href="../../../prototypes/live-availability/index.html" target="_blank" rel="noopener">Open the prototype</a></header>
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <a href="#purpose">1. Purpose</a>
+  <a href="#status">2. Status and limits</a>
+  <a href="#terms">3. Terms</a>
+  <a href="#flow">4. Flow chart</a>
+  <a href="#screens">5. Screens</a>
+  <a href="#p1">6. Procedure 1 · Arrival and gate</a>
+  <a href="#p2">7. Procedure 2 · Browse the list</a>
+  <a href="#p3">8. Procedure 3 · Filters and sort</a>
+  <a href="#p4">9. Procedure 4 · List, Building, Split view</a>
+  <a href="#p5">10. Procedure 5 · Residence pop-up</a>
+  <a href="#p6">11. Procedure 6 · Shortlist and compare</a>
+  <a href="#p7">12. Procedure 7 · Enquire</a>
+  <a href="#p8">13. Menu and chat</a>
+  <a href="#phone">14. Phone layout</a>
+  <a href="#signals">15. Signals and rules</a>
+  <a href="#crm">16. Data and CRM write-back</a>
+  <a href="#reuse">17. Present Mode components</a>
+  <a href="#code">18. Files and functions</a>
+  <a href="#test">19. Test procedure</a>
+  <a href="#open">20. Open items</a>
+</nav>
+<main>
+<h1>Live availability: buyer price list</h1>
+<p class="meta">Prototype: Live availability (standalone) · Language: ASD-STE100 Simplified Technical English · Date: 2 December 2026</p>
+<div class="links">
+  <a class="pri" href="../../../prototypes/live-availability/index.html" target="_blank" rel="noopener">Open the live prototype</a>
+  <a href="capture.cjs">Screenshot script (capture.cjs)</a>
+  <a href="../../../prototypes/live-availability/README.md">Prototype README</a>
+</div>
+
+<h2 id="purpose">1. Purpose</h2>
+<p>This document tells developers how the live availability page works. The page is the buyer price list for one development.</p>
+<p>A buyer opens the page from the developer website or from an advert. The buyer registers to see the prices. Then the buyer finds homes, saves them to a shortlist, compares them and sends an enquiry. Each buyer action writes to the buyer's opportunity in the CRM.</p>
+<p>The page uses the components and the visual style of Present Mode v3. A buyer who later meets a sales advisor in Present Mode sees the same cards, plans and shortlist.</p>
+
+<h2 id="status">2. Status and limits</h2>
+<p>This is a clickable prototype. It uses sample data for one development, <b>One Residences</b> (48 homes on levels 31 to 42).</p>
+<table><thead><tr><th>Area</th><th>In the prototype</th><th>In production</th></tr></thead><tbody>
+<tr><td>Registration and sign-in</td><td>Simulated. Nothing is stored or sent. Google sign-in is off.</td><td>Real accounts, password reset and Google sign-in.</td></tr>
+<tr><td>Inventory and prices</td><td>Sample data in <code>availability.js</code>.</td><td>Live data from the availability API. Changes show within 1 minute.</td></tr>
+<tr><td>Facade mapping</td><td>Approximate outlines on one render.</td><td>Outlines from the facade and level plan mapping flow.</td></tr>
+<tr><td>Enquiry, alerts, chat</td><td>Simulated. Nothing is sent.</td><td>Request on the opportunity, advisor notification, WhatsApp link.</td></tr>
+<tr><td>Shortlist and notes</td><td>Kept for the session only.</td><td>Stored on the opportunity Selection. Shared with Present Mode.</td></tr>
+</tbody></table>
+<div class="warning"><b>WARNING</b>The prototype keeps all prices in the browser code. The blur on the locked page is only visual. In production, the server must not send prices or home numbers until the buyer is registered. If you send them before, competitors and scrapers can read them.</div>
+<div class="note"><b>NOTE</b>To test the returning-buyer path, use <code>returning@example.com</code> and the password <code>preview</code>.</div>
+
+<h2 id="terms">3. Terms</h2>
+<table><thead><tr><th>Term</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Gate</td><td>The pop-up that asks the buyer to register or sign in. The prices stay hidden until the buyer completes it.</td></tr>
+<tr><td>Locked</td><td>The state before registration. Cards show type, bedrooms and size. Price and home number are hidden.</td></tr>
+<tr><td>Residence / home</td><td>One unit for sale. Example: <b>AP.4203</b>.</td></tr>
+<tr><td>Taken</td><td>A home that is sold or reserved.</td></tr>
+<tr><td>Shortlist</td><td>The homes that the buyer saves with the heart. It is the same Selection object that Present Mode uses.</td></tr>
+<tr><td>Dock</td><td>The bar at the bottom of the screen. It holds Filters and Shortlist. On a phone it also holds the views.</td></tr>
+<tr><td>Facade</td><td>The building render with an outline for each home.</td></tr>
+<tr><td>Signal</td><td>A count from real data, for example "In 10 shortlists". Each signal has a minimum before it shows.</td></tr>
+<tr><td>Advisor</td><td>The sales person who is assigned to the buyer.</td></tr>
+</tbody></table>
+
+<h2 id="flow">4. Flow chart</h2>
+<p>The chart shows the full buyer path, from arrival to a sent request.</p>
+<div class="flowbox"><svg class="flowchart" viewBox="0 0 960 1090" role="img" aria-labelledby="fc-t fc-d"><title id="fc-t">Live availability buyer flow</title><desc id="fc-d">The buyer opens the page, registers or signs in, browses residences, shortlists and compares them, and sends an enquiry to the advisor.</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#5f6357"/></marker></defs>
+<rect class="start" x="355.0" y="10.0" width="250" height="40" rx="20.0"/>
+<text class="t b" x="480" y="35.0">Buyer opens the page</text>
+<rect class="step" x="330.0" y="80.0" width="300" height="50" rx="10"/>
+<text class="t b" x="480" y="102.0">Hero and locked list show</text>
+<text class="t" x="480" y="118.0">Prices and home numbers are hidden</text>
+<path class="ln" d="M480 50 L480 80" marker-end="url(#ah)"/>
+<rect class="step" x="330.0" y="165.0" width="300" height="50" rx="10"/>
+<text class="t b" x="480" y="187.0">Gate opens: email step</text>
+<text class="t" x="480" y="203.0">After 1.5 s, first scroll or first tap</text>
+<path class="ln" d="M480 130 L480 165" marker-end="url(#ah)"/>
+<rect class="note" x="35.0" y="165.0" width="230" height="50" rx="8"/>
+<text class="t" x="150" y="187.0">Buyer closes the gate</text>
+<text class="t" x="150" y="203.0">Page stays locked</text>
+<path class="ln" d="M330 190 L265 190" marker-end="url(#ah)"/>
+<text class="lbl" x="300" y="182">Close</text>
+<path class="ln dash" d="M150 215 L150 250 L420 250 L420 218" marker-end="url(#ah)"/>
+<text class="lbl" x="230" y="265">Unlock prices (dock)</text>
+<polygon class="dec" points="480,285.0 590.0,320 480,355.0 370.0,320"/>
+<text class="t b" x="480" y="325">Email known?</text>
+<path class="ln" d="M480 215 L480 285" marker-end="url(#ah)"/>
+<rect class="step" x="45.0" y="395.0" width="250" height="50" rx="10"/>
+<text class="t b" x="170" y="417.0">Welcome back: password</text>
+<text class="t" x="170" y="433.0">Forgot password sends a reset link</text>
+<rect class="step" x="655.0" y="389.0" width="270" height="62" rx="10"/>
+<text class="t b" x="790" y="409.0">Register</text>
+<text class="t" x="790" y="425.0">Name, phone, buyer type,</text>
+<text class="t" x="790" y="441.0">password</text>
+<path class="ln" d="M370 320 L170 320 L170 395" marker-end="url(#ah)"/>
+<text class="lbl" x="300" y="312">Yes</text>
+<path class="ln" d="M590 320 L790 320 L790 389" marker-end="url(#ah)"/>
+<text class="lbl" x="660" y="312">No</text>
+<rect class="crm" x="655.0" y="485.0" width="270" height="40" rx="10"/>
+<text class="t b" x="790" y="510.0">CRM: contact + opportunity created</text>
+<path class="ln" d="M790 451 L790 485" marker-end="url(#ah)"/>
+<rect class="step" x="330.0" y="565.0" width="300" height="50" rx="10"/>
+<text class="t b" x="480" y="587.0">Prices unlock</text>
+<text class="t" x="480" y="603.0">The blur lifts card by card</text>
+<path class="ln" d="M170 445 L170 590 L330 590" marker-end="url(#ah)"/>
+<path class="ln" d="M790 525 L790 590 L630 590" marker-end="url(#ah)"/>
+<rect class="step" x="270.0" y="650.0" width="420" height="50" rx="10"/>
+<text class="t b" x="480" y="672.0">Browse the list</text>
+<text class="t" x="480" y="688.0">Grid · List · Building · Split view · Filters · Sort</text>
+<path class="ln" d="M480 615 L480 650" marker-end="url(#ah)"/>
+<rect class="step" x="40.0" y="745.0" width="260" height="50" rx="10"/>
+<text class="t b" x="170" y="767.0">Residence pop-up</text>
+<text class="t" x="170" y="783.0">Renders · Floor plan · Where it sits · Views</text>
+<rect class="step" x="360.0" y="745.0" width="240" height="50" rx="10"/>
+<text class="t b" x="480" y="767.0">Shortlist (heart)</text>
+<text class="t" x="480" y="783.0">Notes per home</text>
+<rect class="note" x="665.0" y="745.0" width="250" height="50" rx="8"/>
+<text class="t" x="790" y="767.0">Menu and chat</text>
+<text class="t" x="790" y="783.0">Profile · links · WhatsApp</text>
+<path class="ln" d="M330 700 L330 725 L170 725 L170 745" marker-end="url(#ah)"/>
+<path class="ln" d="M480 700 L480 745" marker-end="url(#ah)"/>
+<path class="ln dash" d="M630 700 L630 725 L790 725 L790 745" marker-end="url(#ah)"/>
+<rect class="step" x="360.0" y="835.0" width="240" height="50" rx="10"/>
+<text class="t b" x="480" y="857.0">Compare</text>
+<text class="t" x="480" y="873.0">Only with 2 or more homes</text>
+<path class="ln" d="M480 795 L480 835" marker-end="url(#ah)"/>
+<rect class="step" x="270.0" y="924.0" width="420" height="62" rx="10"/>
+<text class="t b" x="480" y="944.0">Enquire sheet</text>
+<text class="t" x="480" y="960.0">Up to 3 homes as cards · reason · time · message</text>
+<text class="t" x="480" y="976.0">Contact comes from the account</text>
+<path class="ln" d="M170 795 L170 955 L270 955" marker-end="url(#ah)"/>
+<text class="lbl" x="190" y="880">Enquire · Book an appointment</text>
+<path class="ln" d="M480 885 L480 924" marker-end="url(#ah)"/>
+<rect class="crm" x="300.0" y="1025.0" width="360" height="50" rx="10"/>
+<text class="t b" x="480" y="1047.0">Send</text>
+<text class="t" x="480" y="1063.0">Request on the opportunity · advisor notified</text>
+<path class="ln" d="M480 986 L480 1025" marker-end="url(#ah)"/></svg>
+<div class="legend"><span><i style="background:#5A1A33;border-color:#5A1A33"></i>Start</span><span><i style="background:#fff"></i>Screen or step</span><span><i style="background:#fbeed5;border-color:#e2c58f"></i>Decision</span><span><i style="background:#f3e7eb;border-color:#d8b7c3"></i>CRM write</span><span><i style="background:#f3f2ec"></i>Side path</span><span>- - - Optional path</span></div></div>
+
+<h2 id="screens">5. Screens</h2>
+<table><thead><tr><th>ID</th><th>Screen</th><th>What it shows</th><th>Function</th></tr></thead><tbody>
+<tr><td>AV-01</td><td>Page shell</td><td>Top navigation, bottom dock, chat button.</td><td><code>nav()</code>, <code>dock()</code>, <code>chatFab()</code></td></tr>
+<tr><td>AV-02</td><td>Hero</td><td>Full first screen: name, short text, From price, homes available, completion.</td><td><code>hero()</code></td></tr>
+<tr><td>AV-03</td><td>Gate</td><td>Email step, password step, registration step.</td><td><code>gate()</code></td></tr>
+<tr><td>AV-04</td><td>Grid</td><td>Residence cards with an image slider. Taken homes are grey with a label.</td><td><code>card()</code></td></tr>
+<tr><td>AV-05</td><td>List</td><td>Table. The price column stays on the right edge.</td><td><code>table()</code></td></tr>
+<tr><td>AV-08</td><td>Building</td><td>Facade with each home outlined, and a list of levels.</td><td><code>facade()</code>, <code>floorList()</code></td></tr>
+<tr><td>AV-07</td><td>Split view</td><td>Grid or list on the left, facade on the right. Hover is linked.</td><td><code>main()</code></td></tr>
+<tr><td>AV-09</td><td>Filters</td><td>Present Mode filter panel. Live result count.</td><td><code>filtersPanel()</code></td></tr>
+<tr><td>AV-10</td><td>Residence pop-up</td><td>Media on top, details below.</td><td><code>detail()</code></td></tr>
+<tr><td>AV-11</td><td>Shortlist</td><td>Saved homes, notes, compare boxes.</td><td><code>shortlistPanel()</code></td></tr>
+<tr><td>AV-12</td><td>Compare</td><td>2 or 3 homes side by side.</td><td><code>compare()</code></td></tr>
+<tr><td>AV-13</td><td>Enquire</td><td>Homes as cards, reason, time slots, message, Send.</td><td><code>request()</code>, <code>sent()</code></td></tr>
+<tr><td>AV-14</td><td>Info sections</td><td>About, specification, location, payment plan, FAQs below the list.</td><td><code>infoSecs()</code></td></tr>
+<tr><td>—</td><td>Menu</td><td>Profile, shortlist, enquire, follow, links, sign out.</td><td><code>menuPanel()</code></td></tr>
+</tbody></table>
+
+<h2 id="p1">6. Procedure 1 · Arrival and gate</h2>
+<ol class="proc">
+  <li>Open the page.<span class="res">The hero fills the first screen. The list below is locked.</span></li>
+  <li>Wait 1.5 seconds, or scroll, or tap.<span class="res">The gate opens. It shows a short hero image and the text "Get access and explore One Residences' interactive price list".</span></li>
+  <li>Type the email address. Select <b>Continue</b>.<span class="res">If the email is known, the password step opens. If the email is new, the registration step opens.</span></li>
+  <li>For a new buyer: type the first name, last name, phone with country code, buyer type and a password. Select <b>Unlock availability</b>.<span class="res">The prices show. The blur lifts card by card.</span></li>
+  <li>For a known buyer: type the password. Select <b>Sign in</b>.<span class="res">The prices show. If the password is wrong, an error shows below the field.</span></li>
+</ol>
+<div class="note"><b>NOTE</b>If the buyer closes the gate, the page stays locked. The dock shows <b>Unlock prices</b>. Select it to open the gate again.</div>
+<div class="caution"><b>CAUTION</b>Save the email and its campaign data at the email step. Then you can contact a buyer who does not complete the registration. Get legal approval of the consent text before you do this (decision D7).</div>
+<div class="grid2">
+  <figure><img src="img/a1-gate-email.png" alt="Gate, email step" loading="lazy"><figcaption>Figure 1. Gate: email step.</figcaption></figure>
+  <figure><img src="img/a2-gate-register.png" alt="Gate, registration step" loading="lazy"><figcaption>Figure 2. Gate: registration step with password.</figcaption></figure>
+  <figure><img src="img/a3-gate-returning.png" alt="Gate, password step" loading="lazy"><figcaption>Figure 3. Gate: password step for a known email.</figcaption></figure>
+  <figure><img src="img/a5-list-locked.png" alt="Locked list" loading="lazy"><figcaption>Figure 4. Locked list. Price and home number are hidden. The dock shows Unlock prices.</figcaption></figure>
+</div>
+
+<h2 id="p2">7. Procedure 2 · Browse the list</h2>
+<ol class="proc">
+  <li>Look at the hero.<span class="res">It shows the From price, the number of available homes and the completion date.</span></li>
+  <li>Scroll down, or select <b>View availability</b>.<span class="res">The page snaps to the list. The hero is not visible.</span></li>
+  <li>Select an arrow on a card image.<span class="res">The next image shows. The pop-up does not open.</span></li>
+  <li>Select the heart on a card.<span class="res">The home goes into the shortlist. The count in the dock goes up.</span></li>
+  <li>Select the card image or the residence name.<span class="res">The residence pop-up opens.</span></li>
+</ol>
+<p>The top navigation has the logo on the left, the views in the middle (<b>Grid</b>, <b>List</b>, <b>Building</b>, <b>Split view</b>) and the menu on the right. Each view button has an icon and a text label.</p>
+<p>When the buyer selects a view, a sort option or Filters, the page moves to the list.</p>
+<figure><img src="img/b1-hero.png" alt="Hero after registration" loading="lazy"><figcaption>Figure 5. Hero after registration. The chat button is at the bottom left. Filters and Shortlist are in the dock.</figcaption></figure>
+<figure><img src="img/b2-grid.png" alt="Grid view" loading="lazy"><figcaption>Figure 6. Grid view.</figcaption></figure>
+<div class="grid2">
+  <figure><img src="img/b3-card.png" alt="Available residence card" loading="lazy"><figcaption>Figure 7. Card: image slider, heart with tooltip, price, price per m², specifications and signals.</figcaption></figure>
+  <figure><img src="img/b4-card-taken.png" alt="Taken residence card" loading="lazy"><figcaption>Figure 8. Taken card: grey image and a Sold or Reserved label. It has no heart and no slider.</figcaption></figure>
+</div>
+<div class="note"><b>NOTE</b>Taken homes stay in the grid as full cards. They show after the available homes. The buyer can hide them with the filter toggle.</div>
+
+<h2 id="p3">8. Procedure 3 · Filters and sort</h2>
+<ol class="proc">
+  <li>Select <b>Filters</b> in the dock.<span class="res">The filter panel opens above the dock.</span></li>
+  <li>Select the bedrooms, type, price range, level, features or orientation.<span class="res">The list changes at once. The button shows the number of homes that match.</span></li>
+  <li>To hide taken homes, set <b>Show sold &amp; reserved</b> to off.</li>
+  <li>Select <b>Show N matching residences</b>, or press Esc.<span class="res">The panel closes. A chip shows for each filter above the list.</span></li>
+  <li>To change the order, open <b>Sort by</b>. Select an option.</li>
+</ol>
+<div class="note"><b>NOTE</b>The price filter is available only after registration. Before registration, the price sort options do not show.</div>
+<div class="grid2">
+  <figure><img src="img/b5-filters.png" alt="Filter panel" loading="lazy"><figcaption>Figure 9. Filter panel. It uses the Present Mode filter sections and the price histogram.</figcaption></figure>
+  <figure><img src="img/b6-filters-level.png" alt="Level glass select" loading="lazy"><figcaption>Figure 10. Level filter: the glass multi-select field (<code>GlassSelect</code>).</figcaption></figure>
+</div>
+<figure><img src="img/b7-sort.png" alt="Sort by" loading="lazy"><figcaption>Figure 11. Sort by: the light version of the same field.</figcaption></figure>
+
+<h2 id="p4">9. Procedure 4 · List, Building and Split view</h2>
+<ol class="proc">
+  <li>Select <b>List</b>.<span class="res">A table shows. The price column stays on the right edge when the table scrolls.</span></li>
+  <li>Select <b>Building</b>.<span class="res">The facade shows each home with an outline. A list of levels shows on the right.</span></li>
+  <li>Move the pointer over a home on the facade.<span class="res">A card shows the number, type, size, orientation, view, price and shortlist count.</span></li>
+  <li>Move the pointer over a level number.<span class="res">The level shows "N of 4 available" and the From price.</span></li>
+  <li>Select a level in the list.<span class="res">The level filter is set. Split view opens.</span></li>
+  <li>Select <b>Split view</b>.<span class="res">Grid or List shows on the left. The facade stays on the right.</span></li>
+</ol>
+<p>In Split view, the hover works in the two directions. Move the pointer over a card, and its home lights up on the facade. Move the pointer over a home on the facade, and its card lights up and scrolls into view.</p>
+<p>Status colours on the facade: available is light, reserved is dark with a dashed line, sold is white. A home that the filters remove shows as an outline only.</p>
+<figure><img src="img/b8-list.png" alt="List view" loading="lazy"><figcaption>Figure 12. List view.</figcaption></figure>
+<figure><img src="img/b9-building.png" alt="Building view" loading="lazy"><figcaption>Figure 13. Building view with the pointer on level 38.</figcaption></figure>
+<figure><img src="img/b10-split.png" alt="Split view, grid" loading="lazy"><figcaption>Figure 14. Split view with Grid. The pointer is on AP.3803 on the facade. Its card is highlighted.</figcaption></figure>
+<figure><img src="img/b11-split-list.png" alt="Split view, list" loading="lazy"><figcaption>Figure 15. Split view with List. The price column stays visible.</figcaption></figure>
+<div class="caution"><b>CAUTION</b>Show the Building view and Split view only when the development has facade and level plan mapping. If there is no mapping, hide these views. Do not show an empty view (decision D10).</div>
+
+<h2 id="p5">10. Procedure 5 · Residence pop-up</h2>
+<ol class="proc">
+  <li>Open a residence.<span class="res">The pop-up opens. The media is at the top, at full width. The details are below.</span></li>
+  <li>Select a media tab: <b>Renders</b>, <b>Floor plan</b>, <b>Where it sits</b> or <b>Views</b>.<span class="res">The media changes. It always fits the screen.</span></li>
+  <li>Select the arrows on the image, or press the left and right arrow keys.<span class="res">The next render shows. The pop-up does not reload.</span></li>
+  <li>On the floor plan, select <b>+</b> or <b>−</b> to zoom.</li>
+  <li>Scroll down. Select <b>Overview</b>, <b>Payment terms</b> or <b>Costs</b>.</li>
+  <li>Select <b>Enquire</b>, <b>Save to shortlist</b> or <b>Book an appointment</b>.</li>
+</ol>
+<p><b>Overview</b> shows "Why this home" first. These are 1 to 3 facts that compare this home with similar homes. The rules make them from unit data. Only a home that is first or last in its group gets a fact.</p>
+<div class="grid2">
+  <figure><img src="img/c1-unit-renders.png" alt="Pop-up, renders" loading="lazy"><figcaption>Figure 16. Pop-up: Renders.</figcaption></figure>
+  <figure><img src="img/c2-unit-plan.png" alt="Pop-up, floor plan" loading="lazy"><figcaption>Figure 17. Pop-up: Floor plan with zoom.</figcaption></figure>
+  <figure><img src="img/c3-unit-where.png" alt="Pop-up, where it sits" loading="lazy"><figcaption>Figure 18. Pop-up: Where it sits. The home is highlighted on the facade.</figcaption></figure>
+  <figure><img src="img/c4-unit-details.png" alt="Pop-up, details" loading="lazy"><figcaption>Figure 19. Pop-up: details, actions, advisor and similar homes.</figcaption></figure>
+</div>
+<figure><img src="img/c5-unit-payment.png" alt="Payment terms" loading="lazy" style="max-width:780px"><figcaption>Figure 20. Payment terms: each stage with its amount for this price.</figcaption></figure>
+
+<h2 id="p6">11. Procedure 6 · Shortlist and compare</h2>
+<ol class="proc">
+  <li>Select <b>Shortlist</b> in the dock.<span class="res">The shortlist panel opens above the dock.</span></li>
+  <li>Type a note for a home, if necessary.<span class="res">The note is private to the buyer. The advisor can see it.</span></li>
+  <li>Tick 2 or 3 homes. Select <b>Compare</b>.<span class="res">The compare table opens. The best value in each row is highlighted.</span></li>
+  <li>Select <b>Enquire about these</b> or <b>Book an appointment</b>.<span class="res">The enquire sheet opens with up to 3 homes attached.</span></li>
+</ol>
+<div class="note"><b>NOTE</b>The compare boxes and the Compare button show only when the shortlist has 2 or more homes.</div>
+<div class="grid2">
+  <figure><img src="img/d1-shortlist.png" alt="Shortlist panel" loading="lazy"><figcaption>Figure 21. Shortlist with a note and compare boxes.</figcaption></figure>
+  <figure><img src="img/d2-compare.png" alt="Compare" loading="lazy"><figcaption>Figure 22. Compare.</figcaption></figure>
+</div>
+
+<h2 id="p7">12. Procedure 7 · Enquire</h2>
+<ol class="proc">
+  <li>Select <b>Enquire</b> on a residence.<span class="res">The enquire sheet opens. The residence shows as a card.</span></li>
+  <li>To add more homes, select <b>+</b> on a shortlisted home.<span class="res">You can attach a maximum of 3 homes.</span></li>
+  <li>Select a reason: <b>Book an appointment</b>, <b>Book a video viewing</b>, <b>Ask about a home</b>, <b>Request information</b> or <b>General question</b>.</li>
+  <li>For an appointment, select a time slot.</li>
+  <li>Type a message, if necessary. Select <b>Send</b>.<span class="res">The confirmation shows the advisor name and the reply time.</span></li>
+</ol>
+<div class="note"><b>NOTE</b>The sheet does not ask for a name or contact details. They come from the buyer account. The line "Sending as …" shows them.</div>
+<div class="grid2">
+  <figure><img src="img/d3-enquire.png" alt="Enquire sheet" loading="lazy"><figcaption>Figure 23. Enquire sheet with one home and the shortlist below.</figcaption></figure>
+  <figure><img src="img/d4-enquire-appointment.png" alt="Book an appointment" loading="lazy"><figcaption>Figure 24. Book an appointment with 2 homes and a time slot.</figcaption></figure>
+</div>
+<figure><img src="img/d5-sent.png" alt="Request sent" loading="lazy" style="max-width:780px"><figcaption>Figure 25. Request sent.</figcaption></figure>
+
+<h2 id="p8">13. Menu and chat</h2>
+<p>The menu is at the top right. It has the buyer name and these items:</p>
+<table><thead><tr><th>Group</th><th>Item</th><th>Result</th></tr></thead><tbody>
+<tr><td rowspan="4">Navigation</td><td>My profile</td><td>Shows name, email, phone and buyer type.</td></tr>
+<tr><td>My shortlist</td><td>Opens the shortlist.</td></tr>
+<tr><td>Enquire</td><td>Opens the enquire sheet with the shortlisted homes.</td></tr>
+<tr><td>Follow / Unfollow updates</td><td>Starts or stops price and release alerts.</td></tr>
+<tr><td rowspan="4">Links and downloads</td><td>Website</td><td>Opens the developer website.</td></tr>
+<tr><td>Brochure</td><td>Downloads the brochure PDF.</td></tr>
+<tr><td>Specifications</td><td>Goes to the specification section below the list.</td></tr>
+<tr><td>FAQs</td><td>Goes to the FAQ section below the list.</td></tr>
+<tr><td>Footer</td><td>Sign out</td><td>Locks the page again.</td></tr>
+</tbody></table>
+<p>The chat button is at the bottom left on all screens. In production, it opens WhatsApp to the advisor, with the current home attached.</p>
+<div class="grid2">
+  <figure><img src="img/e1-menu.png" alt="Menu" loading="lazy"><figcaption>Figure 26. Menu.</figcaption></figure>
+  <figure><img src="img/e2-chat.png" alt="Chat button" loading="lazy"><figcaption>Figure 27. Chat button (bottom left). The prototype shows a message only.</figcaption></figure>
+</div>
+
+<h2 id="phone">14. Phone layout</h2>
+<p>Design each screen for a phone first. Most paid social traffic comes from phones.</p>
+<ul>
+  <li>The views move from the top navigation to the dock. Each view shows an icon with a short label.</li>
+  <li>Split view is not available on a phone.</li>
+  <li>The gate and the pop-ups open as sheets from the bottom.</li>
+  <li>In the residence pop-up, the actions stay at the bottom of the screen.</li>
+</ul>
+<div class="grid4">
+  <figure><img src="img/f1-phone-gate.png" alt="Phone gate" loading="lazy"><figcaption>Figure 28. Gate.</figcaption></figure>
+  <figure><img src="img/f2-phone-hero.png" alt="Phone hero" loading="lazy"><figcaption>Figure 29. Hero.</figcaption></figure>
+  <figure><img src="img/f3-phone-grid.png" alt="Phone grid" loading="lazy"><figcaption>Figure 30. Grid and dock.</figcaption></figure>
+  <figure><img src="img/f4-phone-unit.png" alt="Phone residence pop-up" loading="lazy"><figcaption>Figure 31. Residence pop-up.</figcaption></figure>
+</div>
+
+<h2 id="signals">15. Signals and rules</h2>
+<p>Each signal comes from real CRM data. A signal shows only when its number is at or above its minimum. Each minimum is a setting for each development.</p>
+<table><thead><tr><th>Signal</th><th>Where</th><th>Shows when</th><th>Example</th></tr></thead><tbody>
+<tr><td>Homes available</td><td>Hero, list header</td><td>Always</td><td>"25 of 48 homes"</td></tr>
+<tr><td>Last of a type</td><td>Card badge, Why this home</td><td>3 or fewer of that type are available</td><td>"Last 3 of this type"</td></tr>
+<tr><td>In shortlists</td><td>Card, list, pop-up, facade card</td><td>2 or more other buyers</td><td>"In 10 shortlists"</td></tr>
+<tr><td>Views this week</td><td>Card, pop-up</td><td>10 or more views</td><td>"37 views this week"</td></tr>
+<tr><td>Recently taken</td><td>List header</td><td>A status change in the last 14 days</td><td>"AP.4004 sold 2 days ago"</td></tr>
+</tbody></table>
+<ul>
+  <li>Do not invent, round up or seed a count. False urgency is not permitted under EU consumer law.</li>
+  <li>Do not count the actions of the buyer who looks at the page.</li>
+  <li>Show signals as quiet grey text. Do not use red, pulses or countdown clocks.</li>
+  <li>Let the developer turn off each signal for a development.</li>
+</ul>
+<p>Other rules:</p>
+<ul>
+  <li>Reserved and sold homes show no price.</li>
+  <li>Only available homes can go into the shortlist.</li>
+  <li>An enquiry can attach a maximum of 3 homes.</li>
+  <li>Hide each pop-up tab that has no data. Example: no level plan mapping means no <b>Where it sits</b> tab.</li>
+  <li>Use only images that are marked Final approved in the development hub.</li>
+  <li>Do not let search engines index the gated page.</li>
+</ul>
+
+<h2 id="crm">16. Data and CRM write-back</h2>
+<p>Each buyer action is an API call. The page keeps nothing except the session.</p>
+<table><thead><tr><th>Buyer action</th><th>What it writes</th><th>The advisor sees</th></tr></thead><tbody>
+<tr><td>Email step</td><td>Partial contact with email, consent and campaign data.</td><td>Nothing for 24 hours. Then an unqualified lead, if still partial.</td></tr>
+<tr><td>Registration</td><td>Contact and opportunity. Access is given. The access link email is sent.</td><td>New lead.</td></tr>
+<tr><td>Sign-in</td><td>Session on the existing contact. No new record.</td><td>Returning lead. The stage does not change.</td></tr>
+<tr><td>Open a residence</td><td>Activity event: home and time on the pop-up.</td><td>Buyer activity summary. Not one alert for each view.</td></tr>
+<tr><td>Heart</td><td>Selection item on the opportunity.</td><td>Shortlist on the opportunity and in Present Mode.</td></tr>
+<tr><td>Compare</td><td>Compare set on the Selection.</td><td>The homes that the buyer compared.</td></tr>
+<tr><td>Send an enquiry</td><td>Request on the opportunity with up to 3 homes. Next action: reply to the request.</td><td>Request received notification.</td></tr>
+<tr><td>Follow updates</td><td>Alert subscription on the contact.</td><td>Listed on the opportunity.</td></tr>
+</tbody></table>
+<p>Endpoints (names are placeholders): availability for a development, unit detail, register step 1, register step 2, sign in, password reset, shortlist read and write, compare set, submit request, subscribe to alerts, live signals.</p>
+
+<h2 id="reuse">17. Present Mode components</h2>
+<p>Use the Present Mode v3 components. Do not draw them again.</p>
+<table><thead><tr><th>Component</th><th>Present Mode source</th><th>Use on this page</th></tr></thead><tbody>
+<tr><td>Glass chips and groups (<code>.pv-chip</code>, <code>.pv-group</code>, <code>.pv-ib</code>)</td><td><code>present-v3.css</code></td><td>Top navigation, dock, pop-up tabs</td></tr>
+<tr><td>Filter sections, options, tiles, toggle (<code>.pv-fsec</code>, <code>.pv-opt</code>, <code>.pv-tile</code>, <code>.pv-toggle</code>)</td><td><code>present-v3-gallery.js</code>, <code>present-v3-brochure.js</code></td><td>Filter panel</td></tr>
+<tr><td>Price histogram and range (<code>.pv-range</code>)</td><td><code>present-v3-gallery.js</code> <code>P.priceBlock</code></td><td>Price filter</td></tr>
+<tr><td>Panel motion (<code>.pv-panel[data-pk]</code>, <code>.still</code>)</td><td><code>present-v3.css</code></td><td>Filters, shortlist, menu</td></tr>
+<tr><td>Selection tray</td><td><code>present-v3-brochure.js</code> <code>selPanel</code></td><td>Shortlist</td></tr>
+<tr><td>Glass select (new)</td><td><code>glass-select.js</code></td><td>Sort, level and orientation. Use <code>light:true</code> on a light background.</td></tr>
+</tbody></table>
+<p>The development brand comes from CSS variables: <code>--b-bg</code>, <code>--b-ink</code>, <code>--b-accent</code>, <code>--b-tint</code>, <code>--b-display</code> and <code>--b-text</code>. In production, take them from the development hub.</p>
+
+<h2 id="code">18. Files and functions</h2>
+<table><thead><tr><th>File</th><th>Contents</th></tr></thead><tbody>
+<tr><td><code>prototypes/live-availability/index.html</code></td><td>Page shell. Loads the fonts, the styles and the scripts.</td></tr>
+<tr><td><code>prototypes/live-availability/availability.js</code></td><td>Sample inventory, state, all screens, actions, facade mapping (<code>FY</code>, <code>SX</code>, <code>shape</code>), signals (<code>interest</code>, <code>why</code>), price range and hover links.</td></tr>
+<tr><td><code>prototypes/live-availability/availability.css</code></td><td>Page, cards, facade, dock, pop-ups and phone layout.</td></tr>
+<tr><td><code>prototypes/live-availability/glass-select.js</code> and <code>.css</code></td><td>Reusable single and multi-select field: <code>GlassSelect.render</code>, <code>handle</code>, <code>handleKey</code>.</td></tr>
+<tr><td><code>prototypes/live-availability/vendor/present-v3.css</code></td><td>Copy of the Present Mode v3 stylesheet. Keep it the same as <code>prototypes/v3/present-v3.css</code>.</td></tr>
+<tr><td><code>prototypes/live-availability/assets/</code></td><td>Sample images from Present Mode.</td></tr>
+<tr><td><code>tests/live-availability.spec.cjs</code></td><td>Playwright tests.</td></tr>
+</tbody></table>
+<p>Main actions in <code>ACTIONS</code>: <code>view</code>, <code>split</code>, <code>panel</code>, <code>open</code>, <code>heart</code>, <code>cimg</code> (card image), <code>rimg</code> (pop-up image), <code>media</code>, <code>itab</code>, <code>enquire</code>, <code>reqAdd</code>, <code>reqRemove</code>, <code>reason</code>, <code>slot</code>, <code>cmp</code>, <code>compare</code>, filter actions (<code>fBeds</code>, <code>fType</code>, <code>fFeat</code>, <code>fTaken</code>, <code>fReset</code>), <code>toList</code>, <code>chat</code>.</p>
+<div class="note"><b>NOTE</b>The image arrows (<code>cimg</code>, <code>rimg</code>) change the image in the page directly. They do not render the page again. Thus the pop-up does not flash.</div>
+
+<h2 id="test">19. Test procedure</h2>
+<ol class="proc">
+  <li>Run the tests: <code>npx playwright test tests/live-availability.spec.cjs --reporter=line</code>.<span class="res">All tests pass.</span></li>
+  <li>Make the screenshots again: <code>NODE_PATH=$PWD/node_modules node docs/handoff/live-availability/capture.cjs</code>.<span class="res">The images in <code>img/</code> are replaced.</span></li>
+</ol>
+<p>The tests examine: the gate and the locked prices, taken homes and the toggle, the facade and the hover links, the pop-up, the shortlist, compare and enquire, the menu and phone dock, the hero snap, the image swap without reload, the pinned price column, the chat button and the compare rule.</p>
+
+<h2 id="open">20. Open items</h2>
+<table><thead><tr><th>ID</th><th>Question</th><th>Status</th></tr></thead><tbody>
+<tr><td>D3</td><td>Can the hero show the From price before registration?</td><td>Prototype: no. It shows "Unlock to view".</td></tr>
+<tr><td>D4</td><td>Which v1.1 items go into v1? Check the EP-11 build status first.</td><td>Open</td></tr>
+<tr><td>D6</td><td>Can "Follow updates" alerts send automatically?</td><td>Open</td></tr>
+<tr><td>D7</td><td>Consent text for the email step, and the 24-hour partial lead.</td><td>Open. Legal check.</td></tr>
+<tr><td>D12</td><td>Password at registration, or after the list unlocks?</td><td>Prototype: at registration.</td></tr>
+<tr><td>D13</td><td>Who enters the payment schedule and the costs for each development?</td><td>Open</td></tr>
+<tr><td>—</td><td>Chat button: WhatsApp link format and the home that it attaches.</td><td>Open</td></tr>
+<tr><td>—</td><td>Map view for estates of villas and townhouses.</td><td>Not in this prototype (tower only).</td></tr>
+</tbody></table>
+</main>
+</div>
+</body>
+</html>
